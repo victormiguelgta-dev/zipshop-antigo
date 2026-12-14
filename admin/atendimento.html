@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atendimento Admin — Zipshop</title>
+  <link rel="stylesheet" href="../css/style.css">
+
+<style>
+.admin-mobile-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.admin-hamburger {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 20px;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.admin-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 299;
+}
+.admin-overlay.active { display: block; }
+@media (max-width: 900px) {
+  .admin-mobile-bar { display: flex; }
+  .admin-sidebar {
+    display: flex !important;
+    position: fixed;
+    top: 0;
+    left: -260px;
+    height: 100vh;
+    width: 240px;
+    z-index: 300;
+    transition: left 0.25s ease;
+    overflow-y: auto;
+  }
+  .admin-sidebar.admin-sidebar-open { left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-logo">
+      <div class="logo"><img src="../img/logo-icon.jpeg" style="width:32px;height:32px" onerror="this.style.display='none'"><span class="logo-text"><span>ZIP</span><span>SHOP</span></span></div>
+      <div class="admin-sidebar-subtitle">Painel Administrativo</div>
+    </div>
+    <nav class="admin-nav">
+      <a href="index.html" class="admin-nav-item">📊 Dashboard</a>
+      <a href="produtos.html" class="admin-nav-item">📦 Produtos</a>
+      <a href="importar.html" class="admin-nav-item">✨ Cadastrar com IA</a>
+      <a href="pedidos.html" class="admin-nav-item">🛒 Pedidos</a>
+      <a href="clientes.html" class="admin-nav-item">👥 Clientes</a>
+      <a href="categorias.html" class="admin-nav-item">🏷️ Categorias</a>
+      <a href="banners.html" class="admin-nav-item">🖼️ Banners</a>
+      <a href="secoes.html" class="admin-nav-item">🧩 Seções da Home</a>
+      <a href="textos.html" class="admin-nav-item">📝 Textos do Site</a>
+      <a href="cupons.html" class="admin-nav-item">🎟️ Cupons</a>
+      <a href="devolucoes.html" class="admin-nav-item">↩️ Devoluções</a>
+      <a href="avaliacoes.html" class="admin-nav-item">⭐ Avaliações</a>
+      <a href="moderacao.html" class="admin-nav-item">🚩 Moderação</a>
+      <a href="avisos.html" class="admin-nav-item">🔔 Avisos</a>
+      <a href="atendimento.html" class="admin-nav-item active">💬 Atendimento</a>
+      <a href="analytics.html" class="admin-nav-item">📈 Analytics</a>
+    </nav>
+    <div style="padding:16px;border-top:1px solid var(--border)">
+      <a href="../index.html" class="admin-nav-item" style="color:var(--text-muted)">🏪 Ver Loja</a>
+      <a href="#" id="btn-logout" class="admin-nav-item" style="color:#e53e3e">🚪 Sair</a>
+    </div>
+  </aside>
+
+  <main class="admin-main">
+  <div class="admin-mobile-bar">
+    <button class="admin-hamburger" onclick="toggleAdminMenu()" id="admin-hamburger-btn">☰</button>
+    <div class="logo" style="display:flex;align-items:center;gap:8px">
+      <img src="../img/logo-icon.jpeg" alt="Zipshop" class="logo-img" style="width:28px;height:28px" onerror="this.style.display='none'">
+      <span class="logo-text"><span>ZIP</span><span>SHOP</span></span>
+    </div>
+    <span style="font-size:11px;color:var(--text-muted)">Admin</span>
+  </div>
+  <div class="admin-overlay" id="admin-overlay" onclick="toggleAdminMenu()"></div>
+
+    <h1 class="admin-page-title">Atendimento</h1>
+    <p class="admin-page-sub">Conversas dos clientes (site e app). O prazo de resposta é de até 48 horas: vermelho = vencido, amarelo = vence em menos de 12 h.</p>
+
+    <div id="caixa" style="max-width:760px">
+      <p style="text-align:center;padding:40px;color:var(--text-muted)">Carregando...</p>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { isAdmin, supabase } from '../js/admin-guard.js';
+import { abrirConversa, ASSUNTOS } from '../js/app-chat.js';
+if (!isAdmin) throw new Error('not admin');
+
+function esc(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+const caixa = document.getElementById('caixa');
+let fecharConversa = null;
+
+function corPrazo(a) {
+  if (a.status !== 'aguardando_loja') return ['var(--text-muted)', a.status === 'encerrado' ? 'Encerrada' : 'Aguardando o cliente'];
+  const horas = (new Date(a.prazo_em) - Date.now()) / 3600e3;
+  if (horas < 0) return ['#f87171', 'Prazo vencido há ' + Math.ceil(-horas) + ' h'];
+  if (horas < 12) return ['#facc15', 'Faltam ' + Math.floor(horas) + ' h'];
+  return ['var(--primary)', 'Faltam ' + Math.floor(horas) + ' h'];
+}
+
+async function carregarCaixa() {
+  const { data, error } = await supabase.rpc('atendimento_caixa');
+  if (error) { caixa.innerHTML = `<p style="text-align:center;padding:40px;color:#ef4444">Erro ao carregar: ${esc(error.message)}</p>`; return; }
+  if (!data.length) { caixa.innerHTML = '<p style="text-align:center;padding:40px;color:var(--text-muted)">Nenhuma conversa por enquanto.</p>'; return; }
+  caixa.innerHTML = data.map((a) => {
+    const [cor, prazo] = corPrazo(a);
+    return `<button type="button" class="card" data-conversa="${a.id}" style="display:block;width:100%;text-align:left;color:inherit;font-family:inherit;cursor:pointer;margin-bottom:10px;border-left:4px solid ${cor}">
+      <div class="card-body">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div><p style="font-weight:700">${a.nao_lida ? '● ' : ''}${esc(a.cliente_nome || 'Cliente')}</p>
+            <p style="font-size:12px;color:var(--text-muted)">${esc(ASSUNTOS[a.assunto] || a.assunto)}${a.pedido_id ? ' · Pedido #' + esc(String(a.pedido_id).slice(0, 8).toUpperCase()) : ''}</p></div>
+          <span style="font-size:12px;color:${cor};font-weight:800;white-space:nowrap">${prazo}</span>
+        </div>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.ultima_msg || '')}</p>
+      </div>
+    </button>`;
+  }).join('');
+}
+
+caixa.addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-conversa]');
+  if (!c || fecharConversa) return;
+  caixa.innerHTML = '<p style="text-align:center;padding:40px;color:var(--text-muted)">Carregando...</p>';
+  fecharConversa = await abrirConversa(caixa, c.dataset.conversa, 'loja', () => { fecharConversa = null; carregarCaixa(); });
+});
+
+// Abre direto uma conversa: atendimento.html?id=...
+const idUrl = new URLSearchParams(location.search).get('id');
+if (idUrl) abrirConversa(caixa, idUrl, 'loja', () => { fecharConversa = null; carregarCaixa(); }).then((f) => { fecharConversa = f; }).catch(carregarCaixa);
+else carregarCaixa();
+
+document.getElementById('btn-logout').addEventListener('click', async (e) => {
+  e.preventDefault();
+  await supabase.auth.signOut();
+  window.location.href = '../login.html';
+});
+
+</script>
+<script>
+function toggleAdminMenu() {
+  const sidebar = document.querySelector('.admin-sidebar');
+  const overlay = document.getElementById('admin-overlay');
+  const open = sidebar.classList.toggle('admin-sidebar-open');
+  overlay.classList.toggle('active', open);
+}
+</script>
+</body>
+</html>

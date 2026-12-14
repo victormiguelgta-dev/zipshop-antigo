@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="preconnect" href="https://kkliwdphrdbguclsvxcw.supabase.co">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="base" content="">
+  <title>Atendimento — Zipshop</title>
+  <link rel="stylesheet" href="css/style.css">
+<script>function esc(s){return s==null?"":String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}</script>
+<style>
+  /* Atendimento do cliente (item 7 do contrato). Banco: banco/03-atendimento-chat.sql */
+  .at-pagina { max-width: 680px; margin: 0 auto; padding: 18px 16px 48px; }
+  .at-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .at-topo h1 { font-size: 22px; font-weight: 900; margin: 0; }
+  .at-aviso { font-size: 13px; color: var(--text-muted); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; }
+  .at-aviso strong { color: var(--primary); }
+  .at-item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; color: var(--text); cursor: pointer; font-family: inherit; }
+  .at-item-meio { flex: 1; min-width: 0; }
+  .at-item-titulo { font-weight: 700; font-size: 15px; }
+  .at-item-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .at-chip { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .at-chip.aguardando_loja { background: rgba(250,204,21,.14); color: #facc15; }
+  .at-chip.aguardando_cliente { background: rgba(170,239,0,.14); color: var(--primary); }
+  .at-chip.encerrado { background: var(--bg-muted); color: var(--text-muted); }
+  .at-ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); flex: 0 0 10px; }
+  .at-vazio { text-align: center; color: var(--text-muted); padding: 32px 12px; font-size: 14px; }
+  .at-form { display: grid; gap: 10px; }
+  .at-form label { font-size: 13px; color: var(--text-muted); }
+  .at-form select, .at-form textarea { width: 100%; min-height: 44px; background: var(--bg-muted); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit; }
+  .at-form textarea { min-height: 110px; resize: vertical; }
+</style>
+</head>
+<body>
+<div id="navbar"></div>
+
+<main class="at-pagina">
+  <div id="at-conteudo"><p class="at-vazio">Carregando...</p></div>
+</main>
+
+<div id="footer"></div>
+<script src="js/icones.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/main.js"></script>
+<script type="module">
+import { supabase } from './js/supabase-config.js';
+import { abrirConversa, ASSUNTOS } from './js/app-chat.js';
+
+const raiz = document.getElementById('at-conteudo');
+const aviso = (m, t) => (window.showToast ? window.showToast(m, t || 'error') : alert(m));
+const dataCurta = (d) => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const STATUS = { aguardando_loja: 'Aguardando a loja', aguardando_cliente: 'Respondido', encerrado: 'Encerrado' };
+let fecharConversa = null;
+
+const { data: { session } } = await supabase.auth.getSession();
+if (!session) location.replace('login.html?redirect=atendimento.html');
+const eu = session && session.user;
+
+async function mostrarLista() {
+  if (fecharConversa) { fecharConversa(); fecharConversa = null; }
+  history.replaceState(null, '', 'atendimento.html');
+  const { data, error } = await supabase.from('atendimentos').select('*').eq('cliente_id', eu.id).order('ultima_msg_em', { ascending: false }).limit(50);
+  if (error) { raiz.innerHTML = '<p class="at-vazio">O atendimento ainda não está disponível. Tente mais tarde.</p>'; return; }
+  raiz.innerHTML = `
+    <div class="at-topo"><h1>Atendimento</h1><button type="button" class="btn btn-primary btn-sm" id="at-nova">Nova conversa</button></div>
+    <p class="at-aviso">Fale com a equipe da ZipShop por aqui. <strong>Respondemos em até 48 horas.</strong> Quando chegar resposta, aparece um aviso no app.</p>
+    ${data.length ? data.map((a) => {
+      const novo = a.status === 'aguardando_cliente' && new Date(a.ultima_msg_em) > new Date(a.cliente_leu_em);
+      return `<button type="button" class="at-item" data-id="${a.id}">
+        ${novo ? '<span class="at-ponto" aria-label="Resposta nova"></span>' : ''}
+        <span class="at-item-meio"><span class="at-item-titulo">${esc(ASSUNTOS[a.assunto] || 'Atendimento')}</span>
+          <span class="at-item-sub" style="display:block">${a.pedido_id ? 'Pedido #' + esc(String(a.pedido_id).slice(0, 8).toUpperCase()) + ' · ' : ''}${dataCurta(a.ultima_msg_em)}</span></span>
+        <span class="at-chip ${a.status}">${novo ? 'Resposta nova' : STATUS[a.status]}</span></button>`;
+    }).join('') : '<p class="at-vazio">Você ainda não tem conversas.</p>'}`;
+  document.getElementById('at-nova').addEventListener('click', mostrarNova);
+  raiz.querySelectorAll('.at-item').forEach((b) => b.addEventListener('click', () => mostrarConversa(b.dataset.id)));
+}
+
+async function mostrarNova() {
+  const { data: pedidos } = await supabase.from('pedidos').select('id, created_at, total, status')
+    .eq('usuario_id', eu.id).order('created_at', { ascending: false }).limit(20);
+  const pedidoUrl = new URLSearchParams(location.search).get('pedido');
+  raiz.innerHTML = `
+    <div class="at-topo"><h1>Nova conversa</h1><button type="button" class="btn btn-outline btn-sm" id="at-voltar">Voltar</button></div>
+    <p class="at-aviso"><strong>Respondemos em até 48 horas.</strong></p>
+    <form class="at-form" id="at-form">
+      <label for="at-assunto">Assunto</label>
+      <select id="at-assunto" required>${Object.entries(ASSUNTOS).map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>
+      <label for="at-pedido">Pedido (opcional)</label>
+      <select id="at-pedido"><option value="">Não é sobre um pedido</option>
+        ${(pedidos || []).map((p) => `<option value="${p.id}"${p.id === pedidoUrl ? ' selected' : ''}>#${esc(String(p.id).slice(0, 8).toUpperCase())} · ${new Date(p.created_at).toLocaleDateString('pt-BR')} · ${Number(p.total || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</option>`).join('')}
+      </select>
+      <label for="at-texto">Como podemos ajudar?</label>
+      <textarea id="at-texto" maxlength="2000" required placeholder="Conte o que aconteceu. Se for defeito, depois você pode mandar fotos na conversa."></textarea>
+      <button type="submit" class="btn btn-primary">Enviar</button>
+    </form>`;
+  document.getElementById('at-voltar').addEventListener('click', mostrarLista);
+  document.getElementById('at-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const botao = e.target.querySelector('button[type=submit]');
+    const texto = document.getElementById('at-texto').value.trim();
+    if (!texto) return;
+    botao.disabled = true;
+    const { data: atd, error } = await supabase.from('atendimentos')
+      .insert({ assunto: document.getElementById('at-assunto').value, pedido_id: document.getElementById('at-pedido').value || null })
+      .select().single();
+    if (error) { botao.disabled = false; aviso(/muitas/i.test(error.message) ? error.message : 'Não foi possível abrir a conversa.'); return; }
+    const { error: erroMsg } = await supabase.from('atendimento_mensagens').insert({ atendimento_id: atd.id, autor_tipo: 'cliente', texto });
+    if (erroMsg) aviso('A conversa foi aberta, mas a mensagem não foi. Escreva de novo.');
+    mostrarConversa(atd.id);
+  });
+}
+
+async function mostrarConversa(id) {
+  history.replaceState(null, '', 'atendimento.html?id=' + encodeURIComponent(id));
+  raiz.innerHTML = '<p class="at-vazio">Carregando...</p>';
+  fecharConversa = await abrirConversa(raiz, id, 'cliente', mostrarLista);
+}
+
+const params = new URLSearchParams(location.search);
+if (params.get('id')) mostrarConversa(params.get('id'));
+else if (params.get('nova') || params.get('pedido')) mostrarNova();
+else mostrarLista();
+</script>
+</body>
+</html>
