@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="preconnect" href="https://kkliwdphrdbguclsvxcw.supabase.co">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="base" content="">
+  <title>Notificações — Zipshop</title>
+  <link rel="stylesheet" href="css/style.css">
+<script>function esc(s){return s==null?"":String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}</script>
+<style>
+  /* Central de notificações (item 4 do contrato). Banco: banco/04-notificacoes.sql */
+  .nt-pagina { max-width: 680px; margin: 0 auto; padding: 18px 16px 48px; }
+  .nt-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .nt-topo h1 { font-size: 22px; font-weight: 900; margin: 0; }
+  .nt-topo button { background: none; border: 0; color: var(--primary); font-weight: 700; font-size: 13px; cursor: pointer; padding: 6px 0; font-family: inherit; }
+  .nt-item { display: flex; gap: 12px; width: 100%; text-align: left; background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; color: var(--text); cursor: pointer; font-family: inherit; }
+  .nt-item.nova { border-color: rgba(170,239,0,.45); background: linear-gradient(0deg, rgba(170,239,0,.05), rgba(170,239,0,.05)), var(--bg-card); }
+  .nt-ico { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(170,239,0,.1); color: var(--primary); }
+  .nt-meio { flex: 1; min-width: 0; }
+  .nt-titulo { font-weight: 800; font-size: 14px; display: flex; gap: 6px; align-items: center; }
+  .nt-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); flex: 0 0 8px; }
+  .nt-msg { font-size: 13px; color: var(--text-muted); margin-top: 3px; overflow-wrap: anywhere; }
+  .nt-data { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .nt-vazio { text-align: center; color: var(--text-muted); padding: 48px 12px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="navbar"></div>
+
+<main class="nt-pagina">
+  <div class="nt-topo"><h1>Notificações</h1><button type="button" id="nt-todas" hidden>Marcar todas como lidas</button></div>
+  <div id="nt-lista"><p class="nt-vazio">Carregando...</p></div>
+</main>
+
+<div id="footer"></div>
+<script src="js/icones.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/main.js"></script>
+<script type="module">
+import { supabase } from './js/supabase-config.js';
+
+const lista = document.getElementById('nt-lista');
+const ic = (n, t) => (typeof window.icone === 'function' ? window.icone(n, t) : '');
+const ICONES = { pedido: 'caixa', atendimento: 'balao', clube: 'presente', aviso: 'info' };
+const quando = (d) => {
+  const min = Math.floor((Date.now() - new Date(d)) / 60000);
+  if (min < 1) return 'agora';
+  if (min < 60) return 'há ' + min + ' min';
+  if (min < 1440) return 'há ' + Math.floor(min / 60) + ' h';
+  return new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+};
+
+const { data: { session } } = await supabase.auth.getSession();
+if (!session) location.replace('login.html?redirect=notificacoes.html');
+
+async function carregar() {
+  const { data, error } = await supabase.from('notificacoes').select('*').order('criado_em', { ascending: false }).limit(100);
+  if (error) { lista.innerHTML = '<p class="nt-vazio">As notificações ainda não estão disponíveis.</p>'; return; }
+  document.getElementById('nt-todas').hidden = !data.some((n) => !n.lida_em);
+  if (!data.length) { lista.innerHTML = '<p class="nt-vazio">Nenhuma notificação por enquanto.<br>Avisos de pedidos, atendimento e promoções aparecem aqui.</p>'; return; }
+  lista.innerHTML = data.map((n) => `<button type="button" class="nt-item${n.lida_em ? '' : ' nova'}" data-id="${n.id}" data-link="${esc(n.link || '')}">
+    <span class="nt-ico">${ic(ICONES[n.tipo] || 'info', 20)}</span>
+    <span class="nt-meio">
+      <span class="nt-titulo">${n.lida_em ? '' : '<span class="nt-ponto" aria-label="Não lida"></span>'}${esc(n.titulo)}</span>
+      <span class="nt-msg" style="display:block">${esc(n.mensagem)}</span>
+      <span class="nt-data" style="display:block">${quando(n.criado_em)}</span>
+    </span></button>`).join('');
+}
+
+lista.addEventListener('click', async (e) => {
+  const b = e.target.closest('.nt-item');
+  if (!b) return;
+  if (b.classList.contains('nova')) await supabase.rpc('notificacoes_marcar_lidas', { p_ids: [b.dataset.id] });
+  const link = b.dataset.link;
+  // Só abre páginas da própria loja
+  if (/^[a-z0-9_-]+\.html(\?[A-Za-z0-9_=&%.-]*)?$/.test(link)) location.href = link;
+  else carregar();
+});
+document.getElementById('nt-todas').addEventListener('click', async () => {
+  await supabase.rpc('notificacoes_marcar_lidas', { p_ids: null });
+  carregar();
+  window.atualizarSino?.(); // site: zera o número no sino do topo
+});
+
+carregar();
+</script>
+</body>
+</html>

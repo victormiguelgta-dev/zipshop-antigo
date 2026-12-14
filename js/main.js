@@ -144,6 +144,7 @@ function navbarHTML(user, isAdmin = false) {
         <button type="button" class="search-toggle-btn" onclick="toggleMobileSearch()" aria-label="Buscar">${ic('busca', 20)}</button>
         ${isAdmin ? `<a href="${BASE}/admin/index.html" class="nav-btn" style="background:var(--primary);color:#000;font-weight:900;font-size:12px;padding:6px 12px;display:inline-flex;align-items:center;gap:5px">${ic('grade', 14)} Admin</a>` : ''}
         ${userBtn}
+        ${user ? `<a href="${BASE}/notificacoes.html" id="nav-sino" class="nav-btn" aria-label="Notificações" style="position:relative;display:inline-flex;align-items:center">${ic('sino', 21)}<span class="cart-count" id="nav-sino-num" style="display:none"></span></a>` : ''}
         <a href="${BASE}/carrinho.html" class="nav-btn cart-btn" aria-label="Carrinho">
           ${ic('carrinho', 22)}
           <span class="cart-count" id="cart-count" style="display:none">0</span>
@@ -354,6 +355,7 @@ async function initPage() {
   }
   updateCartBadge();
   if (sb) atualizarCategoriasNav(sb);
+  if (sb && currentUser) contarAvisosSino(sb);
 
   // Se a sessão mudar depois (login, logout, token renovado) em
   // qualquer aba, atualiza o cabeçalho sem precisar recarregar a página.
@@ -371,14 +373,31 @@ async function initPage() {
       const novoUserId = user?.id || null;
       if (novoUserId === ultimoUserId) return;
       ultimoUserId = novoUserId;
-      const admin = !!(user && ADMIN_EMAILS.includes(user.email));
+      let admin = !!(user && ADMIN_EMAILS.includes(user.email));
+      try { admin = admin || (!!user && sessionStorage.getItem('zipshop_eh_admin_' + user.id) === '1'); } catch(e) {}
       if (navEl) {
         navEl.innerHTML = navbarHTML(user, admin);
         aplicarTextosEm(navEl);
         setTimeout(ligarFaixaVantagens, 300);
+        if (user) contarAvisosSino(sb);
       }
     });
   }
 }
+
+// Número de avisos não lidos no sino do topo
+async function contarAvisosSino(sb) {
+  try {
+    const { data } = await sb.rpc('notificacoes_nao_lidas');
+    const num = document.getElementById('nav-sino-num');
+    if (!num) return;
+    const qtd = Number(data) || 0;
+    num.textContent = qtd > 9 ? '9+' : String(qtd);
+    num.style.display = qtd ? '' : 'none';
+    document.getElementById('nav-sino')?.setAttribute('aria-label', qtd ? `Notificações, ${qtd} novas` : 'Notificações');
+  } catch (e) {}
+}
+// Para outras páginas (ex.: notificacoes.html) atualizarem o número
+window.atualizarSino = () => import(new URL('js/supabase-config.js', document.baseURI).href).then(m => contarAvisosSino(m.supabase)).catch(() => {});
 
 document.addEventListener('DOMContentLoaded', initPage);

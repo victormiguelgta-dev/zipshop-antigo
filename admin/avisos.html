@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Avisos Admin — Zipshop</title>
+  <link rel="stylesheet" href="../css/style.css">
+
+<style>
+.admin-mobile-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.admin-hamburger {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 20px;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.admin-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 299;
+}
+.admin-overlay.active { display: block; }
+@media (max-width: 900px) {
+  .admin-mobile-bar { display: flex; }
+  .admin-sidebar {
+    display: flex !important;
+    position: fixed;
+    top: 0;
+    left: -260px;
+    height: 100vh;
+    width: 240px;
+    z-index: 300;
+    transition: left 0.25s ease;
+    overflow-y: auto;
+  }
+  .admin-sidebar.admin-sidebar-open { left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-logo">
+      <div class="logo"><img src="../img/logo-icon.jpeg" style="width:32px;height:32px" onerror="this.style.display='none'"><span class="logo-text"><span>ZIP</span><span>SHOP</span></span></div>
+      <div class="admin-sidebar-subtitle">Painel Administrativo</div>
+    </div>
+    <nav class="admin-nav">
+      <a href="index.html" class="admin-nav-item">📊 Dashboard</a>
+      <a href="produtos.html" class="admin-nav-item">📦 Produtos</a>
+      <a href="importar.html" class="admin-nav-item">✨ Cadastrar com IA</a>
+      <a href="pedidos.html" class="admin-nav-item">🛒 Pedidos</a>
+      <a href="clientes.html" class="admin-nav-item">👥 Clientes</a>
+      <a href="categorias.html" class="admin-nav-item">🏷️ Categorias</a>
+      <a href="banners.html" class="admin-nav-item">🖼️ Banners</a>
+      <a href="secoes.html" class="admin-nav-item">🧩 Seções da Home</a>
+      <a href="textos.html" class="admin-nav-item">📝 Textos do Site</a>
+      <a href="cupons.html" class="admin-nav-item">🎟️ Cupons</a>
+      <a href="devolucoes.html" class="admin-nav-item">↩️ Devoluções</a>
+      <a href="avaliacoes.html" class="admin-nav-item">⭐ Avaliações</a>
+      <a href="moderacao.html" class="admin-nav-item">🚩 Moderação</a>
+      <a href="avisos.html" class="admin-nav-item active">🔔 Avisos</a>
+      <a href="analytics.html" class="admin-nav-item">📈 Analytics</a>
+    </nav>
+    <div style="padding:16px;border-top:1px solid var(--border)">
+      <a href="../index.html" class="admin-nav-item" style="color:var(--text-muted)">🏪 Ver Loja</a>
+      <a href="#" id="btn-logout" class="admin-nav-item" style="color:#e53e3e">🚪 Sair</a>
+    </div>
+  </aside>
+
+  <main class="admin-main">
+  <div class="admin-mobile-bar">
+    <button class="admin-hamburger" onclick="toggleAdminMenu()" id="admin-hamburger-btn">☰</button>
+    <div class="logo" style="display:flex;align-items:center;gap:8px">
+      <img src="../img/logo-icon.jpeg" alt="Zipshop" class="logo-img" style="width:28px;height:28px" onerror="this.style.display='none'">
+      <span class="logo-text"><span>ZIP</span><span>SHOP</span></span>
+    </div>
+    <span style="font-size:11px;color:var(--text-muted)">Admin</span>
+  </div>
+  <div class="admin-overlay" id="admin-overlay" onclick="toggleAdminMenu()"></div>
+
+    <h1 class="admin-page-title">Avisos</h1>
+    <p class="admin-page-sub">Mande uma notificação para os clientes. Ela aparece no sino do site e do app. Notificação na tela do celular e e-mail entram depois.</p>
+
+    <div class="card" style="margin-bottom:20px">
+      <form class="card-body" id="av-form" style="display:grid;gap:10px;max-width:640px">
+        <input class="form-input" id="av-titulo" maxlength="80" required placeholder="Título (ex.: Black Friday começou!)" aria-label="Título">
+        <textarea class="form-input" id="av-msg" maxlength="400" required placeholder="Mensagem" aria-label="Mensagem" style="min-height:90px"></textarea>
+        <label class="form-label" for="av-link">Ao tocar, abre</label>
+        <select class="form-input" id="av-link"></select>
+        <select class="form-input" id="av-link-produto" hidden aria-label="Produto do link"></select>
+        <label class="form-label" for="av-publico">Quem recebe</label>
+        <select class="form-input" id="av-publico"></select>
+        <select class="form-input" id="av-produto" hidden aria-label="Produto comprado"></select>
+        <input class="form-input" id="av-dias" type="number" min="1" max="365" value="30" hidden aria-label="Dias sem comprar" placeholder="Dias sem comprar">
+        <label class="form-label" for="av-quando">Quando</label>
+        <select class="form-input" id="av-quando"><option value="agora">Enviar agora</option><option value="agendar">Agendar data e hora</option></select>
+        <input class="form-input" id="av-data" type="datetime-local" hidden aria-label="Data e hora do envio">
+        <p id="av-contagem" aria-live="polite" style="font-size:14px;color:var(--primary);font-weight:700;min-height:20px"></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn btn-outline" id="av-contar">Ver quantas pessoas vão receber</button>
+          <button type="submit" class="btn btn-primary">Enviar aviso</button>
+        </div>
+      </form>
+    </div>
+
+    <h2 style="font-size:16px;margin-bottom:10px">Últimos envios</h2>
+    <div id="lista"><p style="text-align:center;padding:40px;color:var(--text-muted)">Carregando...</p></div>
+  </main>
+</div>
+
+<script type="module">
+import { isAdmin, supabase } from '../js/admin-guard.js';
+if (!isAdmin) throw new Error('not admin');
+
+function esc(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+const dataHora = (d) => new Date(d).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+const PUBLICOS = {
+  todos: 'Todos os clientes',
+  carrinho_abandonado: 'Quem deixou o carrinho parado (mais de 3 h)',
+  comprou_produto: 'Quem comprou um produto',
+  sem_compra: 'Quem não compra há X dias',
+  clube: 'Membros do Clube (em breve)'
+};
+const LINKS = [
+  ['', 'Sem link'], ['index.html', 'Início'], ['produtos.html?deal=1', 'Ofertas'], ['produto', 'Um produto...'],
+  ['carteira.html', 'Carteira'], ['cupons.html', 'Cupons'], ['atendimento.html', 'Atendimento']
+];
+const STATUS = { agendada: ['Agendado', 'badge-yellow'], enviada: ['Enviado', 'badge-green'], cancelada: ['Cancelado', 'badge-muted'] };
+const $ = (id) => document.getElementById(id);
+
+$('av-link').innerHTML = LINKS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+$('av-publico').innerHTML = Object.entries(PUBLICOS).map(([v, n]) => `<option value="${v}"${v === 'clube' ? ' disabled' : ''}>${n}</option>`).join('');
+supabase.from('produtos').select('id, name').eq('ativo', true).order('name').limit(1000).then(({ data }) => {
+  const op = (data || []).map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  $('av-link-produto').innerHTML = op; $('av-produto').innerHTML = op;
+});
+
+const ajustar = () => {
+  $('av-link-produto').hidden = $('av-link').value !== 'produto';
+  $('av-produto').hidden = $('av-publico').value !== 'comprou_produto';
+  $('av-dias').hidden = $('av-publico').value !== 'sem_compra';
+  $('av-data').hidden = $('av-quando').value !== 'agendar';
+  $('av-contagem').textContent = '';
+};
+['av-link', 'av-publico', 'av-quando'].forEach((id) => $(id).addEventListener('change', ajustar));
+
+const parametros = () => ({
+  p_publico: $('av-publico').value,
+  p_produto: $('av-publico').value === 'comprou_produto' ? Number($('av-produto').value) : null,
+  p_dias: $('av-publico').value === 'sem_compra' ? Number($('av-dias').value) : null
+});
+async function contar() {
+  const { data, error } = await supabase.rpc('notificacao_contar_publico', parametros());
+  if (error) { alert(error.message); return null; }
+  $('av-contagem').textContent = data === 1 ? '1 pessoa vai receber.' : `${data} pessoas vão receber.`;
+  return data;
+}
+$('av-contar').addEventListener('click', contar);
+
+$('av-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const qtd = await contar();
+  if (qtd === null) return;
+  if (!qtd) { alert('Ninguém se encaixa nesse público agora.'); return; }
+  let quando = null;
+  if ($('av-quando').value === 'agendar') {
+    if (!$('av-data').value) { alert('Escolha a data e a hora do envio.'); return; }
+    quando = new Date($('av-data').value).toISOString();
+  }
+  const link = $('av-link').value === 'produto' ? 'produto.html?id=' + $('av-link-produto').value : $('av-link').value;
+  if (!confirm(`${quando ? 'Agendar' : 'Enviar agora'} para ${qtd} pessoa(s)?`)) return;
+  const botao = e.target.querySelector('button[type=submit]');
+  botao.disabled = true;
+  const { data, error } = await supabase.rpc('notificacao_criar_campanha', {
+    p_titulo: $('av-titulo').value, p_mensagem: $('av-msg').value, p_link: link || null, ...parametros(), p_agendada_para: quando
+  });
+  botao.disabled = false;
+  if (error) { alert(error.message); return; }
+  alert(data.enviada ? `Aviso enviado para ${data.enviados} pessoa(s).` : 'Aviso agendado.');
+  e.target.reset(); ajustar();
+  carregar();
+});
+
+async function carregar() {
+  const { data, error } = await supabase.from('notificacao_campanhas').select('*').order('criado_em', { ascending: false }).limit(30);
+  const lista = $('lista');
+  if (error) { lista.innerHTML = `<p style="text-align:center;padding:40px;color:#ef4444">Erro ao carregar: ${esc(error.message)}</p>`; return; }
+  if (!data.length) { lista.innerHTML = '<p style="text-align:center;padding:40px;color:var(--text-muted)">Nenhum aviso enviado ainda.</p>'; return; }
+  lista.innerHTML = data.map((c) => `<div class="card" style="margin-bottom:12px"><div class="card-body">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><p style="font-weight:700">${esc(c.titulo)}</p><p style="font-size:12px;color:var(--text-muted)">${esc(PUBLICOS[c.publico] || c.publico)}</p></div>
+      <span class="badge ${(STATUS[c.status] || [])[1] || 'badge-muted'}">${(STATUS[c.status] || [c.status])[0]}</span>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:6px">${c.status === 'enviada' ? `Enviado em ${dataHora(c.enviada_em)} para ${c.enviados} pessoa(s)` : `Para ${dataHora(c.agendada_para)}`}</p>
+    ${c.status === 'agendada' ? `<button class="btn btn-outline btn-sm" type="button" data-cancelar="${c.id}" style="margin-top:10px">Cancelar envio</button>` : ''}
+  </div></div>`).join('');
+}
+$('lista').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-cancelar]');
+  if (!b || !confirm('Cancelar este envio agendado?')) return;
+  const { error } = await supabase.rpc('notificacao_cancelar_campanha', { p_campanha: b.dataset.cancelar });
+  if (error) { alert(error.message); return; }
+  carregar();
+});
+
+document.getElementById('btn-logout').addEventListener('click', async (e) => {
+  e.preventDefault();
+  await supabase.auth.signOut();
+  window.location.href = '../login.html';
+});
+
+carregar();
+</script>
+<script>
+function toggleAdminMenu() {
+  const sidebar = document.querySelector('.admin-sidebar');
+  const overlay = document.getElementById('admin-overlay');
+  const open = sidebar.classList.toggle('admin-sidebar-open');
+  overlay.classList.toggle('active', open);
+}
+</script>
+</body>
+</html>
