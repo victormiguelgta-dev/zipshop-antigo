@@ -620,7 +620,7 @@ async function renderCheckout() {
           <input type="checkbox" id="usar-saldo-check" onchange="toggleUsarSaldo(this.checked)" style="width:18px;height:18px;accent-color:var(--primary)">
           <span style="font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--primary);display:inline-flex">${icone('carteira', 16)}</span> Usar meu saldo (${formatPrice(_saldoDisponivel)} disponível)</span>
         </label>
-        <p style="font-size:12px;color:var(--text-muted);margin-top:4px;margin-left:28px">Abate direto no total dessa compra. <a href="saldo.html" style="color:var(--primary);font-weight:700">Ver extrato →</a></p>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:4px;margin-left:28px">Abate direto no total dessa compra. <a href="carteira.html" style="color:var(--primary);font-weight:700">Ver extrato →</a></p>
       </div>` : ''}
 
       <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:16px;cursor:pointer;font-size:12px;color:var(--text-muted)">

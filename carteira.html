@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="preconnect" href="https://kkliwdphrdbguclsvxcw.supabase.co">
+<link rel="dns-prefetch" href="https://kkliwdphrdbguclsvxcw.supabase.co">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="base" content="">
+  <title>Carteira — Zipshop</title>
+  <link rel="stylesheet" href="css/style.css">
+<script>function esc(s){return s==null?"":String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}</script>
+<style>
+  /* Carteira: saldo, origens do saldo, cupons e extrato num lugar só.
+     Funciona igual no app e no site (não depende de nada do app). */
+  .cart-pagina { max-width: 680px; margin: 0 auto; padding: 20px 16px 64px; }
+  .cart-titulo { font-size: 22px; font-weight: 900; margin: 4px 0 16px; }
+  .cart-saldo { border-radius: var(--radius-lg); padding: 24px 20px; text-align: center; margin-bottom: 14px;
+    background: linear-gradient(135deg, rgba(170,239,0,.16), rgba(170,239,0,.03)); border: 1px solid rgba(170,239,0,.35); }
+  .cart-saldo-rot { font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: .05em; }
+  .cart-saldo-valor { font-size: 38px; font-weight: 900; color: var(--primary); margin: 6px 0 4px; }
+  .cart-saldo-dica { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; }
+  .cart-origens { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+  .cart-origem { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+  .cart-origem-topo { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .cart-origem-topo span { color: var(--primary); display: inline-flex; }
+  .cart-origem-valor { font-size: 17px; font-weight: 900; margin-top: 4px; }
+  .cart-secao { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 10px; }
+  .cart-secao h2 { font-size: 15px; font-weight: 900; margin: 0; }
+  .cart-secao a { font-size: 13px; color: var(--primary); font-weight: 700; text-decoration: none; }
+  .cart-cupons { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 22px; scrollbar-width: none; }
+  .cart-cupons::-webkit-scrollbar { display: none; }
+  .cart-cupom { flex: 0 0 200px; background: var(--bg-card); border: 1px dashed rgba(170,239,0,.45); border-radius: var(--radius); padding: 12px 14px; }
+  .cart-cupom-desc { font-weight: 900; font-size: 16px; color: var(--primary); }
+  .cart-cupom-cod { font-family: monospace; font-weight: 900; letter-spacing: 1px; background: var(--bg-muted); border-radius: 6px; padding: 3px 8px; display: inline-block; margin-top: 8px; font-size: 13px; }
+  .cart-cupom-info { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+  .cart-vazio-mini { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; font-size: 13px; color: var(--text-muted); margin-bottom: 22px; }
+  .cart-indique { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 22px; }
+  .cart-indique p { font-size: 13px; color: var(--text-muted); margin: 4px 0 12px; }
+  .cart-indique-linha { display: flex; gap: 8px; }
+  .cart-indique-linha input { flex: 1; min-width: 0; background: var(--bg-muted); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  .cart-filtros { display: flex; gap: 8px; margin-bottom: 12px; }
+  .cart-filtro { flex: 1; padding: 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted); font-weight: 700; font-size: 13px; cursor: pointer; }
+  .cart-filtro.ativo { background: var(--primary); color: #0A0A0A; border-color: var(--primary); }
+  .cart-mov { display: flex; align-items: center; gap: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; }
+  .cart-mov-ico { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(170,239,0,.1); color: var(--primary); }
+  .cart-mov-ico.saida { background: rgba(239,68,68,.12); color: #ef4444; }
+  .cart-mov-meio { flex: 1; min-width: 0; }
+  .cart-mov-tipo { font-size: 13px; font-weight: 700; }
+  .cart-mov-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; overflow-wrap: anywhere; }
+  .cart-mov-data { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .cart-mov-valor { font-weight: 900; font-size: 15px; white-space: nowrap; color: var(--primary); }
+  .cart-mov-valor.saida { color: #ef4444; }
+</style>
+</head>
+<body>
+<div id="navbar"></div>
+
+<main class="cart-pagina">
+  <h1 class="cart-titulo">Carteira</h1>
+
+  <section class="cart-saldo" aria-label="Saldo disponível">
+    <p class="cart-saldo-rot">Saldo disponível</p>
+    <p class="cart-saldo-valor" id="cart-saldo">R$ 0,00</p>
+    <p class="cart-saldo-dica">Use na próxima compra para abater do total, direto no carrinho.</p>
+    <a href="carrinho.html" class="btn btn-primary btn-sm">Usar no carrinho</a>
+  </section>
+
+  <section class="cart-origens" aria-label="De onde veio o seu saldo">
+    <div class="cart-origem"><p class="cart-origem-topo"><span><i data-ico="moedas" data-tam="15"></i></span>Cashback</p><p class="cart-origem-valor" id="or-cashback">R$ 0,00</p></div>
+    <div class="cart-origem"><p class="cart-origem-topo"><span><i data-ico="pessoas" data-tam="15"></i></span>Indicação</p><p class="cart-origem-valor" id="or-indicacao">R$ 0,00</p></div>
+    <div class="cart-origem"><p class="cart-origem-topo"><span><i data-ico="estrela" data-tam="15"></i></span>Avaliações</p><p class="cart-origem-valor" id="or-avaliacao">R$ 0,00</p></div>
+    <div class="cart-origem"><p class="cart-origem-topo"><span><i data-ico="sacola" data-tam="15"></i></span>Já usado</p><p class="cart-origem-valor" id="or-usado">R$ 0,00</p></div>
+  </section>
+
+  <div class="cart-secao"><h2>Meus cupons</h2><a href="cupons.html">Ver todos →</a></div>
+  <div id="cart-cupons"><div class="cart-vazio-mini">Carregando cupons...</div></div>
+
+  <div class="cart-secao"><h2>Indique e ganhe</h2></div>
+  <section class="cart-indique">
+    <p>Quando alguém comprar pelo seu link, você ganha uma comissão em saldo, automaticamente.</p>
+    <div class="cart-indique-linha">
+      <input type="text" id="link-indicacao" readonly aria-label="Seu link de indicação" value="Carregando...">
+      <button type="button" class="btn btn-primary btn-sm" onclick="compartilharIndicacao()"><i data-ico="compartilhar" data-tam="15"></i> Enviar</button>
+    </div>
+  </section>
+
+  <div class="cart-secao"><h2>Extrato</h2></div>
+  <div class="cart-filtros" role="tablist">
+    <button type="button" class="cart-filtro ativo" data-filtro="todos" onclick="filtrarExtrato('todos')">Tudo</button>
+    <button type="button" class="cart-filtro" data-filtro="entradas" onclick="filtrarExtrato('entradas')">Entradas</button>
+    <button type="button" class="cart-filtro" data-filtro="saidas" onclick="filtrarExtrato('saidas')">Saídas</button>
+  </div>
+  <div id="extrato-lista"><div class="cart-vazio-mini">Carregando...</div></div>
+</main>
+
+<div id="footer"></div>
+<script src="js/icones.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/main.js"></script>
+<script type="module">
+import { supabase } from './js/supabase-config.js';
+
+const { data: { session } } = await supabase.auth.getSession();
+const user = session?.user || null;
+if (!user) window.location.href = 'login.html?redirect=carteira.html';
+
+// Endereço público da loja (no app, o endereço interno não abre para quem recebe o link)
+const SITE = window.ZIP_SITE || location.origin;
+const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const ic = (nome, tam) => (typeof window.icone === 'function' ? window.icone(nome, tam) : '');
+
+const ROTULOS = {
+  cashback: { nome: 'Cashback', ico: 'moedas' },
+  indicacao: { nome: 'Indicação', ico: 'pessoas' },
+  avaliacao: { nome: 'Avaliação', ico: 'estrela' },
+  reembolso: { nome: 'Reembolso', ico: 'troca' },
+  resgate: { nome: 'Usado em uma compra', ico: 'sacola' }
+};
+
+let EXTRATO = [];
+
+function desenharIcones(raiz) {
+  raiz.querySelectorAll('i[data-ico]').forEach((el) => {
+    el.outerHTML = ic(el.dataset.ico, Number(el.dataset.tam) || 16);
+  });
+}
+
+async function carregarExtrato() {
+  const { data, error } = await supabase
+    .from('saldo_extrato')
+    .select('*')
+    .eq('usuario_id', user.id)
+    .order('criado_em', { ascending: false });
+  if (error) {
+    document.getElementById('extrato-lista').innerHTML = '<div class="cart-vazio-mini">Não foi possível carregar o extrato. Puxe a tela para atualizar.</div>';
+    return;
+  }
+  EXTRATO = data || [];
+
+  const soma = (filtro) => EXTRATO.filter(filtro).reduce((s, e) => s + Number(e.valor || 0), 0);
+  document.getElementById('cart-saldo').textContent = brl(soma(() => true));
+  document.getElementById('or-cashback').textContent = brl(soma((e) => e.tipo === 'cashback' && e.valor > 0));
+  document.getElementById('or-indicacao').textContent = brl(soma((e) => e.tipo === 'indicacao' && e.valor > 0));
+  document.getElementById('or-avaliacao').textContent = brl(soma((e) => e.tipo === 'avaliacao' && e.valor > 0));
+  document.getElementById('or-usado').textContent = brl(Math.abs(soma((e) => e.valor < 0)));
+
+  filtrarExtrato('todos');
+}
+
+window.filtrarExtrato = function (filtro) {
+  document.querySelectorAll('.cart-filtro').forEach((b) => b.classList.toggle('ativo', b.dataset.filtro === filtro));
+  const itens = EXTRATO.filter((e) => filtro === 'todos' || (filtro === 'entradas' ? e.valor >= 0 : e.valor < 0));
+  const lista = document.getElementById('extrato-lista');
+  if (!itens.length) {
+    lista.innerHTML = `<div class="cart-vazio-mini">${EXTRATO.length ? 'Nada por aqui neste filtro.' : 'Nenhuma movimentação ainda. Compre produtos com cashback, avalie suas compras ou indique amigos para começar a juntar saldo.'}</div>`;
+    return;
+  }
+  lista.innerHTML = itens.map((e) => {
+    const r = ROTULOS[e.tipo] || { nome: e.tipo, ico: 'carteira' };
+    const saida = Number(e.valor) < 0;
+    const data = new Date(e.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const pedido = e.pedido_id ? ` · Pedido #${esc(String(e.pedido_id).slice(0, 8).toUpperCase())}` : '';
+    return `<div class="cart-mov">
+      <div class="cart-mov-ico${saida ? ' saida' : ''}">${ic(r.ico, 18)}</div>
+      <div class="cart-mov-meio">
+        <p class="cart-mov-tipo">${esc(r.nome)}</p>
+        ${e.descricao ? `<p class="cart-mov-desc">${esc(e.descricao)}</p>` : ''}
+        <p class="cart-mov-data">${data}${pedido}</p>
+      </div>
+      <p class="cart-mov-valor${saida ? ' saida' : ''}">${saida ? '' : '+'}${brl(e.valor)}</p>
+    </div>`;
+  }).join('');
+};
+
+async function carregarCupons() {
+  const caixa = document.getElementById('cart-cupons');
+  const [{ data: cupons }, { data: usos }] = await Promise.all([
+    supabase.from('cupons').select('*').eq('ativo', true)
+      .or('publico.eq.true,usuario_id.eq.' + user.id)
+      .order('created_at', { ascending: false }),
+    supabase.from('cupons_usos').select('cupom_id').eq('usuario_id', user.id)
+  ]);
+  const usados = new Set((usos || []).map((u) => u.cupom_id));
+  const agora = new Date();
+  const disponiveis = (cupons || []).filter((c) =>
+    !(c.valido_ate && new Date(c.valido_ate) < agora) &&
+    !(c.uso_maximo && c.uso_atual >= c.uso_maximo) &&
+    !(c.uso_unico_por_usuario && usados.has(c.id)));
+
+  if (!disponiveis.length) {
+    caixa.innerHTML = '<div class="cart-vazio-mini">Nenhum cupom disponível agora. Fique de olho nas promoções.</div>';
+    return;
+  }
+  caixa.innerHTML = '<div class="cart-cupons">' + disponiveis.slice(0, 8).map((c) => {
+    const desc = c.tipo === 'percentual' ? `${c.valor}% OFF` : c.tipo === 'fixo' ? `${brl(c.valor)} OFF` : 'Frete grátis';
+    const validade = c.valido_ate ? `Até ${new Date(c.valido_ate).toLocaleDateString('pt-BR')}` : 'Sem prazo';
+    const minimo = c.pedido_minimo ? ` · mín. ${brl(c.pedido_minimo)}` : '';
+    return `<a class="cart-cupom" href="carrinho.html" onclick="localStorage.setItem('cupom_pre', '${esc(c.codigo)}')" style="text-decoration:none;color:inherit">
+      <p class="cart-cupom-desc">${desc}</p>
+      <span class="cart-cupom-cod">${esc(c.codigo)}</span>
+      <p class="cart-cupom-info">${validade}${minimo}</p>
+    </a>`;
+  }).join('') + '</div>';
+}
+
+async function carregarIndicacao() {
+  const { data: u } = await supabase.from('usuarios').select('codigo_indicacao').eq('id', user.id).single();
+  document.getElementById('link-indicacao').value = u?.codigo_indicacao
+    ? `${SITE}/index.html?ref=${u.codigo_indicacao}`
+    : 'Gerando seu código...';
+}
+
+window.compartilharIndicacao = async function () {
+  const link = document.getElementById('link-indicacao').value;
+  if (!/^https?:\/\//.test(link)) return;
+  const texto = 'Compre na ZipShop pelo meu link:';
+  if (navigator.share) {
+    try { await navigator.share({ title: 'ZipShop', text: texto, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(link); showToast('Link copiado!', 'success'); }
+  catch { showToast('Segure o link para copiar.', 'error'); }
+};
+
+desenharIcones(document);
+if (user) {
+  carregarExtrato();
+  carregarCupons();
+  carregarIndicacao();
+}
+</script>
+</body>
+</html>

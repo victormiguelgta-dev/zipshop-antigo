@@ -68,7 +68,7 @@
     let redirect = redirectDaUrl || '';
     try { redirect = redirect || sessionStorage.getItem('login_destino') || ''; sessionStorage.removeItem('login_destino'); } catch {}
     if (redirect === 'checkout') return 'checkout.html';
-    // Volta pra página de onde veio (ex: produto.html?id=7, saldo.html).
+    // Volta pra página de onde veio (ex: produto.html?id=7, carteira.html).
     // Só aceita página interna do site — nada de "https://outro-site".
     if (/^[a-z0-9_-]+\.html(\?[a-z0-9_=&%.-]*)?$/i.test(redirect)) return redirect;
     if (ADMIN_EMAILS.includes(userObj?.email)) return 'admin/index.html';
