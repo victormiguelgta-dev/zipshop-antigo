@@ -13,7 +13,17 @@ const https = require('https');
 // Endereço da loja: configurado no Netlify (SITE_URL); troque lá ao mudar de domínio
 const SITE_URL = process.env.SITE_URL || 'https://zipshop.netlify.app';
 
-const CORS = { 'Access-Control-Allow-Origin': SITE_URL };
+// Quem pode chamar: o site e o app (Android usa https://localhost, iPhone capacitor://localhost)
+const ORIGENS = [SITE_URL, 'https://localhost', 'capacitor://localhost'];
+let CORS = { 'Access-Control-Allow-Origin': SITE_URL };
+function corsPara(origem) {
+  return {
+    'Access-Control-Allow-Origin': ORIGENS.includes(origem) ? origem : SITE_URL,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Vary': 'Origin'
+  };
+}
 
 function adminEmails() {
   return (process.env.ADMIN_EMAILS || 'admin@zipshop.com,victormiguelgta@gmail.com')
@@ -47,6 +57,39 @@ function getUser(token) {
     }, (res) => {
       let b = ''; res.on('data', c => b += c);
       res.on('end', () => { try { const u = JSON.parse(b); resolve(u && u.id ? u : null); } catch(e) { resolve(null); } });
+    });
+    req.on('error', () => resolve(null));
+    req.end();
+  });
+}
+
+// Papel na equipe de quem chamou (admin, separador, entregador, atendente ou null)
+function papelNaEquipe(token) {
+  return new Promise((resolve) => {
+    const url = new URL(`${process.env.SUPABASE_URL}/rest/v1/rpc/equipe_papel`);
+    const req = https.request({
+      hostname: url.hostname, path: url.pathname, method: 'POST',
+      headers: { 'apikey': process.env.SUPABASE_SERVICE_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+    }, (res) => {
+      let b = ''; res.on('data', c => b += c);
+      res.on('end', () => { try { resolve(res.statusCode === 200 ? JSON.parse(b) : null); } catch(e) { resolve(null); } });
+    });
+    req.on('error', () => resolve(null));
+    req.end('{}');
+  });
+}
+
+// Pedido direto do banco (para quando quem envia é a equipe pelo app)
+function buscarPedido(pedidoId) {
+  return new Promise((resolve) => {
+    if (!/^[0-9a-f-]{36}$/i.test(String(pedidoId || ''))) return resolve(null);
+    const url = new URL(`${process.env.SUPABASE_URL}/rest/v1/pedidos?id=eq.${pedidoId}&select=id,status,codigo_confirmacao,saiu_em,entregue_em`);
+    const req = https.request({
+      hostname: url.hostname, path: url.pathname + url.search, method: 'GET',
+      headers: { 'apikey': process.env.SUPABASE_SERVICE_KEY, 'Authorization': `Bearer ${process.env.SUPABASE_SERVICE_KEY}` }
+    }, (res) => {
+      let b = ''; res.on('data', c => b += c);
+      res.on('end', () => { try { resolve(JSON.parse(b)[0] || null); } catch(e) { resolve(null); } });
     });
     req.on('error', () => resolve(null));
     req.end();
@@ -138,17 +181,37 @@ const TEMPLATES_DEVOLUCAO = {
 };
 
 exports.handler = async (event) => {
+  const h0 = event.headers || {};
+  CORS = corsPara(h0.origin || h0.Origin || '');
+  if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: CORS, body: '' };
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method Not Allowed' };
   try {
     // 1. Só admin: verifica o token de login e confere se o e-mail é admin
     const h = event.headers || {};
     const token = (h.authorization || h.Authorization || '').replace(/^Bearer /i, '');
     const user = await getUser(token);
-    if (!user || !(adminEmails().includes(String(user.email || '').toLowerCase()) || await ehAdminNoBanco(token))) {
-      return { statusCode: 403, headers: CORS, body: JSON.stringify({ erro: 'Acesso restrito ao admin.' }) };
-    }
+    if (!user) return { statusCode: 403, headers: CORS, body: JSON.stringify({ erro: 'Acesso restrito ao admin.' }) };
+    const ehAdmin = adminEmails().includes(String(user.email || '').toLowerCase()) || await ehAdminNoBanco(token);
 
-    const { pedido, tipo, devolucao } = JSON.parse(event.body || '{}');
+    let { pedido, tipo, devolucao } = JSON.parse(event.body || '{}');
+
+    if (!ehAdmin) {
+      // Equipe pelo app (separador/entregador): só e-mail de "saiu para entrega"
+      // ou "entregue", e só se o pedido estiver mesmo nesse status no banco.
+      const papel = await papelNaEquipe(token);
+      const real = papel && !devolucao && TEMPLATES_STATUS[tipo] ? await buscarPedido(pedido && pedido.id) : null;
+      // ...e logo depois da mudança (até 15 min), para não dar para reenviar à vontade
+      const quando = real && (tipo === 'entregue' ? real.entregue_em : real.saiu_em);
+      const recente = quando && Date.now() - new Date(quando).getTime() < 15 * 60 * 1000;
+      if (!real || real.status !== tipo || !recente) {
+        return { statusCode: 403, headers: CORS, body: JSON.stringify({ erro: 'Acesso restrito ao admin.' }) };
+      }
+      pedido = real;
+    } else if (!devolucao && pedido && pedido.id && !pedido.codigo_confirmacao) {
+      // Admin pelo app manda só o id: completa com o código de entrega do banco
+      const real = await buscarPedido(pedido.id);
+      if (real) pedido = { ...pedido, ...real };
+    }
 
     let assunto, html;
     if (devolucao && TEMPLATES_DEVOLUCAO[tipo]) {
