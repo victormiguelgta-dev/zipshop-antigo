@@ -20,6 +20,23 @@ function adminEmails() {
     .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 }
 
+// Admin da equipe (cadastrado pelo app) — pergunta ao banco com o login da pessoa
+function ehAdminNoBanco(token) {
+  return new Promise((resolve) => {
+    if (!token) return resolve(false);
+    const url = new URL(`${process.env.SUPABASE_URL}/rest/v1/rpc/is_admin`);
+    const req = https.request({
+      hostname: url.hostname, path: url.pathname, method: 'POST',
+      headers: { 'apikey': process.env.SUPABASE_SERVICE_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+    }, (res) => {
+      let b = ''; res.on('data', c => b += c);
+      res.on('end', () => resolve(res.statusCode === 200 && b.trim() === 'true'));
+    });
+    req.on('error', () => resolve(false));
+    req.end('{}');
+  });
+}
+
 function getUser(token) {
   return new Promise((resolve) => {
     if (!token) return resolve(null);
@@ -127,7 +144,7 @@ exports.handler = async (event) => {
     const h = event.headers || {};
     const token = (h.authorization || h.Authorization || '').replace(/^Bearer /i, '');
     const user = await getUser(token);
-    if (!user || !adminEmails().includes(String(user.email || '').toLowerCase())) {
+    if (!user || !(adminEmails().includes(String(user.email || '').toLowerCase()) || await ehAdminNoBanco(token))) {
       return { statusCode: 403, headers: CORS, body: JSON.stringify({ erro: 'Acesso restrito ao admin.' }) };
     }
 

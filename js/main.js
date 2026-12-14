@@ -327,6 +327,18 @@ async function initPage() {
     const { data: { session } } = await sb.auth.getSession();
     currentUser = session?.user || null;
     isAdmin = !!(currentUser && ADMIN_EMAILS.includes(currentUser.email));
+    // Admin cadastrado pela equipe (app): pergunta ao banco uma vez por aba
+    if (currentUser && !isAdmin) {
+      const chave = 'zipshop_eh_admin_' + currentUser.id;
+      let salvo = null;
+      try { salvo = sessionStorage.getItem(chave); } catch(e) {}
+      if (salvo === null) {
+        const { data } = await sb.rpc('is_admin');
+        salvo = data === true ? '1' : '0';
+        try { sessionStorage.setItem(chave, salvo); } catch(e) {}
+      }
+      isAdmin = salvo === '1';
+    }
   } catch(e) {}
 
   const navEl = document.getElementById('navbar');

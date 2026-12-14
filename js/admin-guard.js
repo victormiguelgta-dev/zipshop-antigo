@@ -7,7 +7,8 @@
  * 2. Verifica se o e-mail está na lista de admins
  * 3. Se não for admin, redireciona para o login
  * 
- * Para adicionar um admin novo, acrescente o e-mail na lista ADMIN_EMAILS abaixo.
+ * Para adicionar um admin novo: no app, Área da equipe → Equipe → papel "Administrador".
+ * (Os e-mails da lista ADMIN_EMAILS abaixo continuam sempre entrando.)
  */
 
 // Mesmo cliente do resto do site (um só por página)
@@ -30,7 +31,15 @@ async function verificarAdmin() {
     return false;
   }
 
-  if (!ADMIN_EMAILS.includes(user.email)) {
+  // Quem não está na lista pode ser admin da equipe (cadastrado pelo app).
+  // A conferência é feita no banco (is_admin), não só aqui na tela.
+  let ehAdmin = ADMIN_EMAILS.includes(user.email);
+  if (!ehAdmin) {
+    const { data } = await supabase.rpc('is_admin');
+    ehAdmin = data === true;
+  }
+
+  if (!ehAdmin) {
     // Está logado mas não é admin — mostra erro e redireciona
     document.body.innerHTML = `
       <div style="
