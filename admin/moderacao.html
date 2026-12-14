@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moderação Admin — Zipshop</title>
+  <link rel="stylesheet" href="../css/style.css">
+
+<style>
+.admin-mobile-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.admin-hamburger {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 20px;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.admin-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 299;
+}
+.admin-overlay.active { display: block; }
+@media (max-width: 900px) {
+  .admin-mobile-bar { display: flex; }
+  .admin-sidebar {
+    display: flex !important;
+    position: fixed;
+    top: 0;
+    left: -260px;
+    height: 100vh;
+    width: 240px;
+    z-index: 300;
+    transition: left 0.25s ease;
+    overflow-y: auto;
+  }
+  .admin-sidebar.admin-sidebar-open { left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-logo">
+      <div class="logo"><img src="../img/logo-icon.jpeg" style="width:32px;height:32px" onerror="this.style.display='none'"><span class="logo-text"><span>ZIP</span><span>SHOP</span></span></div>
+      <div class="admin-sidebar-subtitle">Painel Administrativo</div>
+    </div>
+    <nav class="admin-nav">
+      <a href="index.html" class="admin-nav-item">📊 Dashboard</a>
+      <a href="produtos.html" class="admin-nav-item">📦 Produtos</a>
+      <a href="importar.html" class="admin-nav-item">✨ Cadastrar com IA</a>
+      <a href="pedidos.html" class="admin-nav-item">🛒 Pedidos</a>
+      <a href="clientes.html" class="admin-nav-item">👥 Clientes</a>
+      <a href="categorias.html" class="admin-nav-item">🏷️ Categorias</a>
+      <a href="banners.html" class="admin-nav-item">🖼️ Banners</a>
+      <a href="secoes.html" class="admin-nav-item">🧩 Seções da Home</a>
+      <a href="textos.html" class="admin-nav-item">📝 Textos do Site</a>
+      <a href="cupons.html" class="admin-nav-item">🎟️ Cupons</a>
+      <a href="devolucoes.html" class="admin-nav-item">↩️ Devoluções</a>
+      <a href="avaliacoes.html" class="admin-nav-item">⭐ Avaliações</a>
+      <a href="moderacao.html" class="admin-nav-item active">🚩 Moderação</a>
+      <a href="analytics.html" class="admin-nav-item">📈 Analytics</a>
+    </nav>
+    <div style="padding:16px;border-top:1px solid var(--border)">
+      <a href="../index.html" class="admin-nav-item" style="color:var(--text-muted)">🏪 Ver Loja</a>
+      <a href="#" id="btn-logout" class="admin-nav-item" style="color:#e53e3e">🚪 Sair</a>
+    </div>
+  </aside>
+
+  <main class="admin-main">
+  <div class="admin-mobile-bar">
+    <button class="admin-hamburger" onclick="toggleAdminMenu()" id="admin-hamburger-btn">☰</button>
+    <div class="logo" style="display:flex;align-items:center;gap:8px">
+      <img src="../img/logo-icon.jpeg" alt="Zipshop" class="logo-img" style="width:28px;height:28px" onerror="this.style.display='none'">
+      <span class="logo-text"><span>ZIP</span><span>SHOP</span></span>
+    </div>
+    <span style="font-size:11px;color:var(--text-muted)">Admin</span>
+  </div>
+  <div class="admin-overlay" id="admin-overlay" onclick="toggleAdminMenu()"></div>
+
+    <h1 class="admin-page-title">Moderação</h1>
+    <p class="admin-page-sub">Denúncias de produtos e comentários dos vídeos do app. Comentário com 3 denúncias some sozinho até você decidir aqui.</p>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-body" style="display:flex;gap:12px;flex-wrap:wrap">
+        <select class="form-input" id="filtro" style="width:100%;max-width:260px" onchange="carregar()">
+          <option value="abertas">Denúncias abertas</option>
+          <option value="fechadas">Denúncias já resolvidas</option>
+          <option value="ocultos">Comentários escondidos</option>
+          <option value="comentarios">Todos os comentários</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="lista">
+      <p style="text-align:center;padding:40px;color:var(--text-muted)">Carregando...</p>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { isAdmin, supabase } from '../js/admin-guard.js';
+if (!isAdmin) throw new Error('not admin');
+
+function esc(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+function formatDate(d) { return new Date(d).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); }
+const lista = document.getElementById('lista');
+const vazio = (t) => `<p style="text-align:center;padding:40px;color:var(--text-muted)">${t}</p>`;
+const erro = (e) => `<p style="text-align:center;padding:40px;color:#ef4444">Erro ao carregar: ${esc(e.message)}</p>`;
+const btn = (acao, id, texto, estilo = 'btn-outline') => `<button data-acao="${acao}" data-id="${esc(id)}" class="btn ${estilo} btn-sm">${texto}</button>`;
+const btnPerigo = (acao, id, texto) => `<button data-acao="${acao}" data-id="${esc(id)}" class="btn btn-sm" style="background:#fee2e2;color:#b91c1c;border:none">${texto}</button>`;
+
+async function nomes(ids) {
+  ids = [...new Set(ids.filter(Boolean))];
+  if (!ids.length) return {};
+  const { data } = await supabase.from('usuarios').select('id, nome, email').in('id', ids);
+  return Object.fromEntries((data || []).map(u => [u.id, u]));
+}
+
+window.carregar = async function() {
+  const filtro = document.getElementById('filtro').value;
+  lista.innerHTML = vazio('Carregando...');
+  if (filtro === 'abertas' || filtro === 'fechadas') return carregarDenuncias(filtro === 'abertas');
+  return carregarComentarios(filtro === 'ocultos');
+};
+
+// Denúncias agrupadas por alvo (o mesmo produto/comentário aparece uma vez só)
+async function carregarDenuncias(abertas) {
+  let q = supabase.from('denuncias')
+    .select('*, produtos(id, name, image_url), feed_comentarios(id, texto, autor_nome, status, usuario_id, produto_id, criado_em)')
+    .order('criado_em', { ascending: false }).limit(300);
+  q = abertas ? q.eq('status', 'aberta') : q.neq('status', 'aberta');
+  const { data, error } = await q;
+  if (error) { lista.innerHTML = erro(error); return; }
+  if (!data.length) { lista.innerHTML = vazio(abertas ? 'Nenhuma denúncia aberta. Tudo em ordem!' : 'Nenhuma denúncia resolvida ainda.'); return; }
+  const grupos = new Map();
+  data.forEach(d => {
+    const chave = d.tipo === 'produto' ? 'p' + d.produto_id : 'c' + d.comentario_id;
+    if (!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push(d);
+  });
+  const pessoas = await nomes(data.map(d => d.usuario_id).concat(data.map(d => d.feed_comentarios?.usuario_id)));
+  lista.innerHTML = [...grupos.values()].map(ds => {
+    const d = ds[0];
+    const motivos = ds.map(x => `<li style="margin-bottom:4px"><strong>${esc(x.motivo)}</strong> <span style="color:var(--text-muted);font-size:12px">— ${esc(pessoas[x.usuario_id]?.nome || 'Cliente')} · ${formatDate(x.criado_em)}${abertas ? '' : ' · ' + (x.status === 'resolvida' ? 'resolvida' : 'descartada')}</span></li>`).join('');
+    let alvo, acoes;
+    if (d.tipo === 'produto') {
+      const p = d.produtos;
+      alvo = `<a href="../produto.html?id=${d.produto_id}" target="_blank" rel="noopener" style="display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--text)">
+          ${p?.image_url ? `<img src="${esc(p.image_url)}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;background:#fff">` : ''}
+          <span style="font-weight:700">${esc(p?.name || 'Produto #' + d.produto_id)}</span></a>`;
+      acoes = btn('editar-produto', d.produto_id, '✏️ Abrir produto no painel') +
+        btn('fechar', 'p' + d.produto_id, '✅ Já resolvi', 'btn-primary') + btn('descartar', 'p' + d.produto_id, 'Descartar denúncia');
+    } else {
+      const c = d.feed_comentarios;
+      if (!c) return '';
+      alvo = `<p style="font-size:12px;color:var(--text-muted)">Comentário de <strong style="color:var(--text)">${esc(c.autor_nome || pessoas[c.usuario_id]?.nome || 'Cliente')}</strong> ${esc(pessoas[c.usuario_id]?.email || '')} · ${formatDate(c.criado_em)}
+          ${c.status === 'oculto' ? ' · <span class="badge badge-red">Escondido</span>' : ''}</p>
+        <p style="font-size:14px;line-height:1.6;white-space:pre-wrap;margin-top:6px">${esc(c.texto)}</p>`;
+      acoes = btn('manter', c.id, '👍 Manter (denúncia sem motivo)') + btnPerigo('apagar', c.id, '🗑️ Apagar comentário');
+    }
+    return `<div class="card" style="margin-bottom:12px"><div class="card-body">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+        <span class="badge ${d.tipo === 'produto' ? 'badge-yellow' : 'badge-muted'}">${d.tipo === 'produto' ? 'Produto' : 'Comentário'}</span>
+        <span style="font-size:12px;color:var(--text-muted)">${ds.length} denúncia(s)</span>
+      </div>
+      ${alvo}
+      <ul style="margin:12px 0 0 18px;font-size:13px">${motivos}</ul>
+      ${abertas ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">${acoes}</div>` : ''}
+    </div></div>`;
+  }).join('');
+}
+
+async function carregarComentarios(soOcultos) {
+  let q = supabase.from('feed_comentarios').select('*, produtos(id, name)').order('criado_em', { ascending: false }).limit(200);
+  if (soOcultos) q = q.eq('status', 'oculto');
+  const { data, error } = await q;
+  if (error) { lista.innerHTML = erro(error); return; }
+  if (!data.length) { lista.innerHTML = vazio(soOcultos ? 'Nenhum comentário escondido.' : 'Nenhum comentário ainda.'); return; }
+  const pessoas = await nomes(data.map(c => c.usuario_id));
+  lista.innerHTML = data.map(c => `<div class="card" style="margin-bottom:12px"><div class="card-body">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <p style="font-size:12px;color:var(--text-muted)"><strong style="color:var(--text)">${esc(c.autor_nome || pessoas[c.usuario_id]?.nome || 'Cliente')}</strong> ${esc(pessoas[c.usuario_id]?.email || '')} · ${formatDate(c.criado_em)}
+          ${c.produtos ? ` · em <a href="../produto.html?id=${c.produtos.id}" target="_blank" rel="noopener">${esc(c.produtos.name)}</a>` : ''}</p>
+        <span class="badge ${c.status === 'oculto' ? 'badge-red' : 'badge-green'}">${c.status === 'oculto' ? 'Escondido' : 'Visível'}</span>
+      </div>
+      <p style="font-size:14px;line-height:1.6;white-space:pre-wrap;margin-top:6px">${esc(c.texto)}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        ${c.status === 'oculto' ? btn('mostrar', c.id, '👁️ Mostrar de novo') : btn('esconder', c.id, '🙈 Esconder')}
+        ${btnPerigo('apagar', c.id, '🗑️ Apagar')}
+      </div>
+    </div></div>`).join('');
+}
+
+// Fecha todas as denúncias abertas de um alvo ("p12" = produto 12, "c<uuid>" = comentário)
+async function fecharDenuncias(alvo, status) {
+  let q = supabase.from('denuncias').update({ status }).eq('status', 'aberta');
+  q = alvo[0] === 'p' ? q.eq('tipo', 'produto').eq('produto_id', Number(alvo.slice(1))) : q.eq('comentario_id', alvo.slice(1));
+  return q;
+}
+
+lista.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-acao]');
+  if (!b) return;
+  const { acao, id } = b.dataset;
+  if (acao === 'editar-produto') { location.href = 'produtos.html?editar=' + id; return; }
+  let r;
+  b.disabled = true;
+  if (acao === 'fechar') r = await fecharDenuncias(id, 'resolvida');
+  else if (acao === 'descartar') r = await fecharDenuncias(id, 'descartada');
+  else if (acao === 'manter') {
+    r = await supabase.from('feed_comentarios').update({ status: 'visivel' }).eq('id', id);
+    if (!r.error) r = await fecharDenuncias('c' + id, 'descartada');
+  } else if (acao === 'esconder' || acao === 'mostrar') {
+    r = await supabase.from('feed_comentarios').update({ status: acao === 'esconder' ? 'oculto' : 'visivel' }).eq('id', id);
+  } else if (acao === 'apagar') {
+    if (!confirm('Apagar este comentário de vez?')) { b.disabled = false; return; }
+    r = await supabase.from('feed_comentarios').delete().eq('id', id);
+  }
+  if (r?.error) { alert('Erro: ' + r.error.message); b.disabled = false; return; }
+  carregar();
+});
+
+document.getElementById('btn-logout').addEventListener('click', async (e) => {
+  e.preventDefault();
+  await supabase.auth.signOut();
+  window.location.href = '../login.html';
+});
+
+carregar();
+</script>
+<script>
+function toggleAdminMenu() {
+  const sidebar = document.querySelector('.admin-sidebar');
+  const overlay = document.getElementById('admin-overlay');
+  const open = sidebar.classList.toggle('admin-sidebar-open');
+  overlay.classList.toggle('active', open);
+}
+</script>
+</body>
+</html>

@@ -35,6 +35,7 @@
       <a href="cupons.html" class="admin-nav-item">🎟️ Cupons</a>
       <a href="devolucoes.html" class="admin-nav-item">↩️ Devoluções</a>
       <a href="avaliacoes.html" class="admin-nav-item">⭐ Avaliações</a>
+      <a href="moderacao.html" class="admin-nav-item">🚩 Moderação</a>
       <a href="analytics.html" class="admin-nav-item">📈 Analytics</a>
     </nav>
     <div style="padding:16px;border-top:1px solid var(--border)">
@@ -833,7 +834,11 @@ window.deletarProduto = async function(id) {
   await carregar();
 };
 
-carregar();
+// Vindo da Moderação: produtos.html?editar=12 já abre esse produto
+carregar().then(() => {
+  const editar = Number(new URLSearchParams(location.search).get('editar'));
+  if (editar) window.editarProduto(editar);
+});
 </script>
 </body>
 </html>
