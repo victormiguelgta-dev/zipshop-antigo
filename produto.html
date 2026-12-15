@@ -31,6 +31,7 @@
 <script src="js/cart.js"></script>
 <script src="js/imagem.js"></script>
 <script src="js/main.js"></script>
+<script src="js/recomendacoes.js"></script>
 <script type="module">
 function esc(str) {
   if (str === null || str === undefined) return '';
@@ -94,6 +95,7 @@ async function render() {
   let p = await getProduct(id);
   if (!p && id) { await new Promise(r => setTimeout(r, 1200)); p = await getProduct(id); }
   window._produto = p;
+  if (p) window.registrarVisto?.(p); // para o "Para você" da página inicial
   if (!p) {
     document.getElementById('content').innerHTML = `<div style="text-align:center;padding:80px 16px"><p style="color:var(--text-muted)">${icone('busca', 48)}</p><h2 style="margin:16px 0 8px">Produto não encontrado</h2><p style="color:var(--text-muted);margin-bottom:16px">Ele pode ter saído da loja, ou a internet falhou.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn btn-outline" onclick="location.reload()">Tentar de novo</button><a href="produtos.html" class="btn btn-primary">Ver Produtos</a></div></div>`;
     return;

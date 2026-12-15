@@ -111,6 +111,14 @@ const HERO_CACHE_KEY = 'zipshop_banners_v1';
   <div class="category-grid" id="cat-grid"><div class="cat-card esqueleto"><div class="cat-icon"></div><div class="cat-name">&nbsp;</div></div><div class="cat-card esqueleto"><div class="cat-icon"></div><div class="cat-name">&nbsp;</div></div><div class="cat-card esqueleto"><div class="cat-icon"></div><div class="cat-name">&nbsp;</div></div><div class="cat-card esqueleto"><div class="cat-icon"></div><div class="cat-name">&nbsp;</div></div><div class="cat-card esqueleto"><div class="cat-icon"></div><div class="cat-name">&nbsp;</div></div><div class="cat-card esqueleto"><div class="cat-icon"></div><div class="cat-name">&nbsp;</div></div></div>
 </div>
 
+<!-- PARA VOCÊ — recomendações pelo que a pessoa viu (js/recomendacoes.js) -->
+<div class="section" id="para-voce" style="padding-top:0" hidden>
+  <div class="section-header">
+    <h2 class="section-title" style="display:flex;align-items:center;gap:8px"><span style="color:var(--primary);display:inline-flex"><i data-ico="brilho" data-tam="22"></i></span>Para você</h2>
+  </div>
+  <div class="product-grid" id="para-voce-grid"></div>
+</div>
+
 <!-- FAIXAS DE PRODUTOS — configuráveis no painel (Seções da Home) -->
 <div id="secoes-home">
 <!-- PRODUTOS EM DESTAQUE -->
@@ -151,6 +159,7 @@ const HERO_CACHE_KEY = 'zipshop_banners_v1';
 <script src="js/card-produto.js"></script>
 <script src="js/cart.js"></script>
 <script src="js/main.js"></script>
+<script src="js/recomendacoes.js"></script>
 <script type="module">
 // esc() e heroHTML() vêm do <script> normal logo abaixo do banner (globais)
 
@@ -359,6 +368,18 @@ try { localStorage.setItem(HOME_CACHE_KEY, JSON.stringify(_novoCache)); } catch 
 // Redesenha sempre que tem favoritos (corações) ou se algo mudou
 if (_favoritosIds?.size || _cacheJSON !== JSON.stringify(_novoCache)) {
   renderVitrine(PRODUCTS, categoriasDB, _secoes);
+}
+renderParaVoce(PRODUCTS);
+
+// "Para você": só aparece depois que a pessoa já viu algum produto
+function renderParaVoce(produtos) {
+  const lista = window.produtosParaVoce ? window.produtosParaVoce(produtos, 8, estaEsgotado) : [];
+  const sec = document.getElementById('para-voce');
+  if (!sec || lista.length < 2) return;
+  document.getElementById('para-voce-grid').innerHTML = lista.map(productCardHTML).join('');
+  sec.hidden = false;
+  sec.querySelectorAll('i[data-ico]').forEach((el) => { el.outerHTML = icone(el.dataset.ico, Number(el.dataset.tam) || 16); });
+  ligarFotosPassando(sec);
 }
 
 // Salva na tabela newsletter_inscritos (_interno/sql-newsletter.sql).
