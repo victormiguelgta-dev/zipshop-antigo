@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Equipe Admin — Zipshop</title>
+  <link rel="stylesheet" href="../css/style.css">
+
+<style>
+.admin-mobile-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.admin-hamburger {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 20px;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.admin-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 299;
+}
+.admin-overlay.active { display: block; }
+@media (max-width: 900px) {
+  .admin-mobile-bar { display: flex; }
+  .admin-sidebar {
+    display: flex !important;
+    position: fixed;
+    top: 0;
+    left: -260px;
+    height: 100vh;
+    width: 240px;
+    z-index: 300;
+    transition: left 0.25s ease;
+    overflow-y: auto;
+  }
+  .admin-sidebar.admin-sidebar-open { left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-logo">
+      <div class="logo"><img src="../img/logo-icon.jpeg" style="width:32px;height:32px" onerror="this.style.display='none'"><span class="logo-text"><span>ZIP</span><span>SHOP</span></span></div>
+      <div class="admin-sidebar-subtitle">Painel Administrativo</div>
+    </div>
+    <nav class="admin-nav">
+      <a href="index.html" class="admin-nav-item">📊 Dashboard</a>
+      <a href="produtos.html" class="admin-nav-item">📦 Produtos</a>
+      <a href="importar.html" class="admin-nav-item">✨ Cadastrar com IA</a>
+      <a href="pedidos.html" class="admin-nav-item">🛒 Pedidos</a>
+      <a href="clientes.html" class="admin-nav-item">👥 Clientes</a>
+      <a href="equipe.html" class="admin-nav-item active">🧑‍🔧 Equipe</a>
+      <a href="categorias.html" class="admin-nav-item">🏷️ Categorias</a>
+      <a href="banners.html" class="admin-nav-item">🖼️ Banners</a>
+      <a href="secoes.html" class="admin-nav-item">🧩 Seções da Home</a>
+      <a href="textos.html" class="admin-nav-item">📝 Textos do Site</a>
+      <a href="cupons.html" class="admin-nav-item">🎟️ Cupons</a>
+      <a href="devolucoes.html" class="admin-nav-item">↩️ Devoluções</a>
+      <a href="avaliacoes.html" class="admin-nav-item">⭐ Avaliações</a>
+      <a href="moderacao.html" class="admin-nav-item">🚩 Moderação</a>
+      <a href="avisos.html" class="admin-nav-item">🔔 Avisos</a>
+      <a href="clube.html" class="admin-nav-item">🎁 Clube</a>
+      <a href="atendimento.html" class="admin-nav-item">💬 Atendimento</a>
+      <a href="analytics.html" class="admin-nav-item">📈 Analytics</a>
+    </nav>
+    <div style="padding:16px;border-top:1px solid var(--border)">
+      <a href="../index.html" class="admin-nav-item" style="color:var(--text-muted)">🏪 Ver Loja</a>
+      <a href="#" id="btn-logout" class="admin-nav-item" style="color:#e53e3e">🚪 Sair</a>
+    </div>
+  </aside>
+
+  <main class="admin-main">
+  <div class="admin-mobile-bar">
+    <button class="admin-hamburger" onclick="toggleAdminMenu()" id="admin-hamburger-btn">☰</button>
+    <div class="logo" style="display:flex;align-items:center;gap:8px">
+      <img src="../img/logo-icon.jpeg" alt="Zipshop" class="logo-img" style="width:28px;height:28px" onerror="this.style.display='none'">
+      <span class="logo-text"><span>ZIP</span><span>SHOP</span></span>
+    </div>
+    <span style="font-size:11px;color:var(--text-muted)">Admin</span>
+  </div>
+  <div class="admin-overlay" id="admin-overlay" onclick="toggleAdminMenu()"></div>
+
+    <h1 class="admin-page-title">Equipe</h1>
+    <p class="admin-page-sub">Quem trabalha na loja e o que cada um pode fazer. A pessoa precisa ter criado a conta no site ou no app com o e-mail informado.</p>
+
+    <div class="card" style="margin-bottom:12px;max-width:760px">
+      <div class="card-body" style="font-size:13px;color:var(--text-muted);line-height:1.7">
+        <strong style="color:var(--text)">Administrador:</strong> tudo, inclusive este painel.<br>
+        <strong style="color:var(--text)">Separador:</strong> separa os pedidos e escolhe o entregador.<br>
+        <strong style="color:var(--text)">Entregador:</strong> vê só as entregas dele e confirma com o código do cliente.<br>
+        <strong style="color:var(--text)">Atendente:</strong> responde o chat do atendimento.<br>
+        Separador, entregador e atendente trabalham pelo app, em Conta → Área da equipe.
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;max-width:760px">
+      <form class="card-body" id="eq-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:2;min-width:220px"><label class="form-label" for="eq-email">E-mail da pessoa</label>
+          <input class="form-input" id="eq-email" type="email" required placeholder="nome@exemplo.com"></div>
+        <div style="flex:1;min-width:160px"><label class="form-label" for="eq-papel">Papel</label>
+          <select class="form-input" id="eq-papel"></select></div>
+        <button type="submit" class="btn btn-primary">Adicionar</button>
+      </form>
+    </div>
+
+    <div id="lista" style="max-width:760px"><p style="text-align:center;padding:40px;color:var(--text-muted)">Carregando...</p></div>
+  </main>
+</div>
+
+<script type="module">
+import { isAdmin, supabase } from '../js/admin-guard.js';
+if (!isAdmin) throw new Error('not admin');
+
+function esc(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+const NOMES = { entregador: 'Entregador', separador: 'Separador', atendente: 'Atendente', admin: 'Administrador' };
+const opcoes = (atual) => Object.entries(NOMES).map(([v, n]) => `<option value="${v}"${v === atual ? ' selected' : ''}>${n}</option>`).join('');
+const erroTexto = (e) => (e && e.message ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Algo deu errado. Tente de novo.');
+const $ = (id) => document.getElementById(id);
+let MEMBROS = {};
+
+$('eq-papel').innerHTML = opcoes('entregador');
+
+async function carregar() {
+  const { data, error } = await supabase.rpc('equipe_listar');
+  const lista = $('lista');
+  if (error) { lista.innerHTML = `<p style="text-align:center;padding:40px;color:#ef4444">${esc(erroTexto(error))}</p>`; return; }
+  MEMBROS = Object.fromEntries((data || []).map((m) => [m.usuario_id, m]));
+  if (!data.length) { lista.innerHTML = '<p style="text-align:center;padding:40px;color:var(--text-muted)">Ninguém na equipe ainda.</p>'; return; }
+  lista.innerHTML = data.map((m) => `<div class="card" style="margin-bottom:10px;${m.ativo ? '' : 'opacity:.65'}"><div class="card-body"
+      style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div style="min-width:0">
+      <p style="font-weight:800">${esc(m.nome || 'Sem nome')} ${m.ativo ? '' : '<span class="badge badge-red">Bloqueado</span>'}</p>
+      <p style="font-size:13px;color:var(--text-muted);overflow-wrap:anywhere">${esc(m.email || '')}</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select class="form-input" data-acao="papel" data-id="${m.usuario_id}" aria-label="Papel de ${esc(m.nome || m.email || '')}" style="width:auto">${opcoes(m.papel)}</select>
+      <button class="btn btn-outline btn-sm" type="button" data-acao="ativo" data-id="${m.usuario_id}">${m.ativo ? 'Bloquear' : 'Desbloquear'}</button>
+      <button class="btn btn-sm" type="button" data-acao="remover" data-id="${m.usuario_id}" style="background:#fee2e2;color:#b91c1c;border:none">Remover</button>
+    </div>
+  </div></div>`).join('');
+}
+
+async function alterar(m, papel, ativo) {
+  const { error } = await supabase.rpc('equipe_alterar', { p_usuario: m.usuario_id, p_papel: papel, p_ativo: ativo });
+  if (error) alert(erroTexto(error));
+  carregar();
+}
+
+$('eq-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const botao = e.target.querySelector('button');
+  botao.disabled = true;
+  const { error } = await supabase.rpc('equipe_adicionar', { p_email: $('eq-email').value.trim(), p_papel: $('eq-papel').value });
+  botao.disabled = false;
+  if (error) { alert(erroTexto(error)); return; }
+  e.target.reset(); $('eq-papel').innerHTML = opcoes('entregador');
+  carregar();
+});
+
+$('lista').addEventListener('change', (e) => {
+  const s = e.target.closest('[data-acao="papel"]');
+  const m = s && MEMBROS[s.dataset.id];
+  if (m) alterar(m, s.value, m.ativo);
+});
+$('lista').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-acao]');
+  const m = b && MEMBROS[b.dataset.id];
+  if (!m) return;
+  if (b.dataset.acao === 'ativo') return alterar(m, m.papel, !m.ativo);
+  if (b.dataset.acao === 'remover') {
+    if (!confirm(`Tirar ${m.nome || m.email || 'esta pessoa'} da equipe? Ela continua com a conta de cliente.`)) return;
+    const { error } = await supabase.rpc('equipe_remover', { p_usuario: m.usuario_id });
+    if (error) alert(erroTexto(error));
+    carregar();
+  }
+});
+
+carregar();
+
+document.getElementById('btn-logout').addEventListener('click', async (e) => {
+  e.preventDefault();
+  await supabase.auth.signOut();
+  window.location.href = '../login.html';
+});
+
+</script>
+<script>
+function toggleAdminMenu() {
+  const sidebar = document.querySelector('.admin-sidebar');
+  const overlay = document.getElementById('admin-overlay');
+  const open = sidebar.classList.toggle('admin-sidebar-open');
+  overlay.classList.toggle('active', open);
+}
+</script>
+</body>
+</html>
