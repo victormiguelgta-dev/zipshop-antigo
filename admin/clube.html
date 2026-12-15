@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clube Admin — Zipshop</title>
+  <link rel="stylesheet" href="../css/style.css">
+
+<style>
+.admin-mobile-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.admin-hamburger {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 20px;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.admin-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 299;
+}
+.admin-overlay.active { display: block; }
+@media (max-width: 900px) {
+  .admin-mobile-bar { display: flex; }
+  .admin-sidebar {
+    display: flex !important;
+    position: fixed;
+    top: 0;
+    left: -260px;
+    height: 100vh;
+    width: 240px;
+    z-index: 300;
+    transition: left 0.25s ease;
+    overflow-y: auto;
+  }
+  .admin-sidebar.admin-sidebar-open { left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-logo">
+      <div class="logo"><img src="../img/logo-icon.jpeg" style="width:32px;height:32px" onerror="this.style.display='none'"><span class="logo-text"><span>ZIP</span><span>SHOP</span></span></div>
+      <div class="admin-sidebar-subtitle">Painel Administrativo</div>
+    </div>
+    <nav class="admin-nav">
+      <a href="index.html" class="admin-nav-item">📊 Dashboard</a>
+      <a href="produtos.html" class="admin-nav-item">📦 Produtos</a>
+      <a href="importar.html" class="admin-nav-item">✨ Cadastrar com IA</a>
+      <a href="pedidos.html" class="admin-nav-item">🛒 Pedidos</a>
+      <a href="clientes.html" class="admin-nav-item">👥 Clientes</a>
+      <a href="categorias.html" class="admin-nav-item">🏷️ Categorias</a>
+      <a href="banners.html" class="admin-nav-item">🖼️ Banners</a>
+      <a href="secoes.html" class="admin-nav-item">🧩 Seções da Home</a>
+      <a href="textos.html" class="admin-nav-item">📝 Textos do Site</a>
+      <a href="cupons.html" class="admin-nav-item">🎟️ Cupons</a>
+      <a href="devolucoes.html" class="admin-nav-item">↩️ Devoluções</a>
+      <a href="avaliacoes.html" class="admin-nav-item">⭐ Avaliações</a>
+      <a href="moderacao.html" class="admin-nav-item">🚩 Moderação</a>
+      <a href="avisos.html" class="admin-nav-item">🔔 Avisos</a>
+      <a href="clube.html" class="admin-nav-item active">🎁 Clube</a>
+      <a href="atendimento.html" class="admin-nav-item">💬 Atendimento</a>
+      <a href="analytics.html" class="admin-nav-item">📈 Analytics</a>
+    </nav>
+    <div style="padding:16px;border-top:1px solid var(--border)">
+      <a href="../index.html" class="admin-nav-item" style="color:var(--text-muted)">🏪 Ver Loja</a>
+      <a href="#" id="btn-logout" class="admin-nav-item" style="color:#e53e3e">🚪 Sair</a>
+    </div>
+  </aside>
+
+  <main class="admin-main">
+  <div class="admin-mobile-bar">
+    <button class="admin-hamburger" onclick="toggleAdminMenu()" id="admin-hamburger-btn">☰</button>
+    <div class="logo" style="display:flex;align-items:center;gap:8px">
+      <img src="../img/logo-icon.jpeg" alt="Zipshop" class="logo-img" style="width:28px;height:28px" onerror="this.style.display='none'">
+      <span class="logo-text"><span>ZIP</span><span>SHOP</span></span>
+    </div>
+    <span style="font-size:11px;color:var(--text-muted)">Admin</span>
+  </div>
+  <div class="admin-overlay" id="admin-overlay" onclick="toggleAdminMenu()"></div>
+
+    <h1 class="admin-page-title">Clube ZipShop</h1>
+    <p class="admin-page-sub">Missões do mês por valor gasto. Zeram todo dia 1º. Quem chega numa missão maior ganha também as anteriores.</p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px;max-width:640px">
+      <div class="card"><div class="card-body"><p style="font-size:12px;color:var(--text-muted)">Membros</p><p id="n-membros" style="font-size:26px;font-weight:900">—</p></div></div>
+      <div class="card"><div class="card-body"><p style="font-size:12px;color:var(--text-muted)">Missões completadas no mês</p><p id="n-conquistas" style="font-size:26px;font-weight:900">—</p></div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <form class="card-body" id="cl-form" style="display:grid;gap:10px;max-width:640px">
+        <h2 id="cl-form-titulo" style="font-size:16px">Nova missão</h2>
+        <input type="hidden" id="cl-id">
+        <label class="form-label" for="cl-meta">Gastar no mês (R$)</label>
+        <input class="form-input" id="cl-meta" type="number" min="1" step="0.01" required placeholder="Ex.: 100">
+        <label class="form-label" for="cl-titulo">Nome da missão (opcional)</label>
+        <input class="form-input" id="cl-titulo" maxlength="60" placeholder="Ex.: Bronze">
+        <label class="form-label" for="cl-recompensa">Recompensa</label>
+        <select class="form-input" id="cl-recompensa"></select>
+        <div id="cl-campo-valor"><label class="form-label" for="cl-valor" id="cl-valor-rot">Valor</label>
+          <input class="form-input" id="cl-valor" type="number" min="0.01" step="0.01"></div>
+        <div id="cl-campo-produto" hidden><label class="form-label" for="cl-produto">Produto de brinde</label>
+          <select class="form-input" id="cl-produto"></select></div>
+        <div id="cl-campo-validade" hidden><label class="form-label" for="cl-validade">Cupom vale por (dias)</label>
+          <input class="form-input" id="cl-validade" type="number" min="1" max="365" value="30"></div>
+        <details><summary style="cursor:pointer;font-size:13px;color:var(--text-muted)">Período (opcional): só vale entre estas datas</summary>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+            <label style="font-size:12px;color:var(--text-muted)">De <input class="form-input" id="cl-inicio" type="date"></label>
+            <label style="font-size:12px;color:var(--text-muted)">Até <input class="form-input" id="cl-fim" type="date"></label>
+          </div></details>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="submit" class="btn btn-primary" id="cl-salvar">Criar missão</button>
+          <button type="button" class="btn btn-outline" id="cl-cancelar" hidden>Cancelar edição</button>
+        </div>
+      </form>
+    </div>
+
+    <h2 style="font-size:16px;margin-bottom:10px">Missões</h2>
+    <div id="lista" style="max-width:760px"><p style="text-align:center;padding:40px;color:var(--text-muted)">Carregando...</p></div>
+  </main>
+</div>
+
+<script type="module">
+import { isAdmin, supabase } from '../js/admin-guard.js';
+if (!isAdmin) throw new Error('not admin');
+
+function esc(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const $ = (id) => document.getElementById(id);
+const TIPOS = {
+  saldo: ['Saldo na Carteira', 'Valor do saldo (R$)'],
+  cashback_extra: ['Cashback extra', 'Porcentagem do gasto no mês (%)'],
+  cupom_percentual: ['Cupom de % de desconto', 'Desconto (%)'],
+  cupom_fixo: ['Cupom de valor fixo', 'Desconto (R$)'],
+  frete_gratis: ['Frete grátis', ''],
+  brinde: ['Brinde (produto)', '']
+};
+let MISSOES = [];
+let PRODUTOS = [];
+
+$('cl-recompensa').innerHTML = Object.entries(TIPOS).map(([v, [n]]) => `<option value="${v}">${n}</option>`).join('');
+const ajustar = () => {
+  const t = $('cl-recompensa').value;
+  $('cl-campo-valor').hidden = !TIPOS[t][1];
+  $('cl-valor-rot').textContent = TIPOS[t][1];
+  $('cl-valor').max = t === 'cashback_extra' || t === 'cupom_percentual' ? 100 : '';
+  $('cl-campo-produto').hidden = t !== 'brinde';
+  $('cl-campo-validade').hidden = !['cupom_percentual', 'cupom_fixo', 'frete_gratis'].includes(t);
+};
+$('cl-recompensa').addEventListener('change', ajustar);
+ajustar();
+
+function premio(m) {
+  const t = TIPOS[m.recompensa]?.[0] || m.recompensa;
+  if (m.recompensa === 'saldo' || m.recompensa === 'cupom_fixo') return `${t}: ${brl(m.valor)}`;
+  if (m.recompensa === 'cashback_extra' || m.recompensa === 'cupom_percentual') return `${t}: ${Number(m.valor)}%`;
+  if (m.recompensa === 'brinde') return `${t}: ${esc(PRODUTOS.find((p) => p.id === m.produto_id)?.name || 'produto removido')}`;
+  return t;
+}
+const dataBr = (d) => d ? d.split('-').reverse().join('/') : '';
+
+async function carregar() {
+  const [{ data: ms, error }, { data: painel }] = await Promise.all([
+    supabase.from('clube_missoes').select('*').order('meta'),
+    supabase.rpc('clube_painel')
+  ]);
+  if (!PRODUTOS.length) {
+    const { data } = await supabase.from('produtos').select('id, name').eq('ativo', true).order('name').limit(1000);
+    PRODUTOS = data || [];
+    $('cl-produto').innerHTML = PRODUTOS.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  }
+  if (painel) { $('n-membros').textContent = painel.membros; $('n-conquistas').textContent = painel.conquistas_mes; }
+  const lista = $('lista');
+  if (error) { lista.innerHTML = `<p style="text-align:center;padding:40px;color:#ef4444">Erro ao carregar: ${esc(error.message)}</p>`; return; }
+  MISSOES = ms || [];
+  if (!MISSOES.length) { lista.innerHTML = '<p style="text-align:center;padding:40px;color:var(--text-muted)">Nenhuma missão ainda. Crie a primeira acima.</p>'; return; }
+  lista.innerHTML = MISSOES.map((m) => `<div class="card" style="margin-bottom:10px;${m.ativa ? '' : 'opacity:.6'}"><div class="card-body">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><p style="font-weight:800">${esc(m.titulo || 'Missão')} · gastar ${brl(m.meta)}</p>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:2px">${premio(m)}${m.inicio || m.fim ? ` · de ${dataBr(m.inicio) || '...'} até ${dataBr(m.fim) || '...'}` : ''}</p>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:2px">${painel?.por_missao?.[m.id] || 0} pessoa(s) completaram este mês</p></div>
+      <span class="badge ${m.ativa ? 'badge-green' : 'badge-muted'}">${m.ativa ? 'Ativa' : 'Desativada'}</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+      <button class="btn btn-outline btn-sm" type="button" data-acao="editar" data-id="${m.id}">Editar</button>
+      <button class="btn btn-outline btn-sm" type="button" data-acao="ativar" data-id="${m.id}">${m.ativa ? 'Desativar' : 'Ativar'}</button>
+      <button class="btn btn-sm" type="button" data-acao="apagar" data-id="${m.id}" style="background:#fee2e2;color:#b91c1c;border:none">Apagar</button>
+    </div>
+  </div></div>`).join('');
+}
+
+function limpar() {
+  $('cl-form').reset(); $('cl-id').value = ''; ajustar();
+  $('cl-form-titulo').textContent = 'Nova missão'; $('cl-salvar').textContent = 'Criar missão'; $('cl-cancelar').hidden = true;
+}
+$('cl-cancelar').addEventListener('click', limpar);
+
+$('cl-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const t = $('cl-recompensa').value;
+  const dados = {
+    titulo: $('cl-titulo').value.trim() || null,
+    meta: Number($('cl-meta').value),
+    recompensa: t,
+    valor: TIPOS[t][1] ? Number($('cl-valor').value) || null : null,
+    produto_id: t === 'brinde' ? Number($('cl-produto').value) || null : null,
+    validade_dias: Number($('cl-validade').value) || 30,
+    inicio: $('cl-inicio').value || null,
+    fim: $('cl-fim').value || null
+  };
+  if (TIPOS[t][1] && !dados.valor) { alert('Preencha: ' + TIPOS[t][1]); return; }
+  if (t === 'brinde' && !dados.produto_id) { alert('Escolha o produto do brinde.'); return; }
+  const id = $('cl-id').value;
+  const { error } = id
+    ? await supabase.from('clube_missoes').update(dados).eq('id', id)
+    : await supabase.from('clube_missoes').insert(dados);
+  if (error) { alert('Não deu para salvar. Confira os valores (porcentagem vai até 100).'); return; }
+  limpar();
+  carregar();
+});
+
+$('lista').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-acao]');
+  if (!b) return;
+  const m = MISSOES.find((x) => x.id === b.dataset.id);
+  if (!m) return;
+  if (b.dataset.acao === 'editar') {
+    $('cl-id').value = m.id; $('cl-meta').value = m.meta; $('cl-titulo').value = m.titulo || '';
+    $('cl-recompensa').value = m.recompensa; ajustar();
+    $('cl-valor').value = m.valor || ''; $('cl-produto').value = m.produto_id || ''; $('cl-validade').value = m.validade_dias;
+    $('cl-inicio').value = m.inicio || ''; $('cl-fim').value = m.fim || '';
+    $('cl-form-titulo').textContent = 'Editar missão'; $('cl-salvar').textContent = 'Salvar alterações'; $('cl-cancelar').hidden = false;
+    $('cl-form').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  if (b.dataset.acao === 'ativar') {
+    await supabase.from('clube_missoes').update({ ativa: !m.ativa }).eq('id', m.id);
+    return carregar();
+  }
+  if (b.dataset.acao === 'apagar') {
+    if (!confirm('Apagar esta missão?')) return;
+    const { error } = await supabase.from('clube_missoes').delete().eq('id', m.id);
+    if (error) { alert('Alguém já completou esta missão, então ela não pode ser apagada (fica no histórico). Use "Desativar".'); return; }
+    carregar();
+  }
+});
+
+carregar();
+
+document.getElementById('btn-logout').addEventListener('click', async (e) => {
+  e.preventDefault();
+  await supabase.auth.signOut();
+  window.location.href = '../login.html';
+});
+
+</script>
+<script>
+function toggleAdminMenu() {
+  const sidebar = document.querySelector('.admin-sidebar');
+  const overlay = document.getElementById('admin-overlay');
+  const open = sidebar.classList.toggle('admin-sidebar-open');
+  overlay.classList.toggle('active', open);
+}
+</script>
+</body>
+</html>

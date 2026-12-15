@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="preconnect" href="https://kkliwdphrdbguclsvxcw.supabase.co">
+<link rel="dns-prefetch" href="https://kkliwdphrdbguclsvxcw.supabase.co">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="base" content="">
+  <title>Clube ZipShop — Zipshop</title>
+  <link rel="stylesheet" href="css/style.css">
+<script>function esc(s){return s==null?"":String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}</script>
+<style>
+  /* Clube ZipShop: missões do mês por valor gasto. Igual no app e no site. */
+  .cl-pagina { max-width: 680px; margin: 0 auto; padding: 20px 16px 64px; }
+  .cl-topo { border-radius: var(--radius-lg); padding: 22px 20px; margin-bottom: 16px;
+    background: linear-gradient(135deg, rgba(170,239,0,.16), rgba(170,239,0,.03)); border: 1px solid rgba(170,239,0,.35); }
+  .cl-titulo { font-size: 22px; font-weight: 900; margin: 0 0 4px; }
+  .cl-sub { font-size: 13px; color: var(--text-muted); margin: 0 0 14px; line-height: 1.5; }
+  .cl-gasto { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .cl-gasto strong { font-size: 30px; font-weight: 900; color: var(--primary); }
+  .cl-gasto span { font-size: 12px; color: var(--text-muted); }
+  .cl-barra { position: relative; height: 12px; border-radius: 6px; background: var(--bg-muted); margin: 14px 0 6px; overflow: visible; }
+  .cl-barra-cheia { height: 100%; border-radius: 6px; background: var(--primary); transition: width .6s ease; }
+  .cl-marco { position: absolute; top: -3px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%;
+    background: var(--bg-card); border: 2px solid var(--border); }
+  .cl-marco.ok { background: var(--primary); border-color: var(--primary); }
+  .cl-falta { font-size: 13px; margin: 10px 0 0; }
+  .cl-falta strong { color: var(--primary); }
+  .cl-secao { font-size: 15px; font-weight: 900; margin: 20px 0 10px; }
+  .cl-missao { display: flex; gap: 12px; align-items: center; background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
+  .cl-missao.ok { border-color: rgba(170,239,0,.5); }
+  .cl-ico { flex-shrink: 0; width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--bg-muted); color: var(--primary); }
+  .cl-missao.ok .cl-ico { background: var(--primary); color: #000; }
+  .cl-missao-txt { flex: 1; min-width: 0; }
+  .cl-missao-meta { font-size: 12px; color: var(--text-muted); font-weight: 700; }
+  .cl-missao-premio { font-size: 15px; font-weight: 800; margin-top: 2px; overflow-wrap: anywhere; }
+  .cl-missao-status { font-size: 12px; font-weight: 800; white-space: nowrap; color: var(--text-muted); }
+  .cl-missao.ok .cl-missao-status { color: var(--primary); }
+  .cl-regras { font-size: 13px; color: var(--text-muted); line-height: 1.6; padding-left: 18px; margin: 0; }
+  .cl-vazio { text-align: center; color: var(--text-muted); padding: 28px 12px; font-size: 14px; }
+  .cl-hist { font-size: 13px; padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 10px; }
+  .cl-hist span { color: var(--text-muted); white-space: nowrap; }
+  .cl-sair { background: none; border: 0; color: var(--text-muted); font-size: 12px; text-decoration: underline; cursor: pointer; margin-top: 18px; padding: 8px 0; }
+</style>
+</head>
+<body>
+<div id="navbar"></div>
+
+<main class="cl-pagina" id="cl-conteudo" aria-live="polite">
+  <p class="cl-vazio">Carregando...</p>
+</main>
+
+<div id="footer"></div>
+<script src="js/icones.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/main.js"></script>
+<script type="module">
+import { supabase } from './js/supabase-config.js';
+
+const raiz = document.getElementById('cl-conteudo');
+const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const num = (v) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const ic = (nome, tam) => (typeof window.icone === 'function' ? window.icone(nome, tam) : '');
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+// O que a pessoa ganha em cada missão, em texto simples
+function premio(m) {
+  switch (m.recompensa) {
+    case 'saldo': return [`${brl(m.valor)} de saldo na Carteira`, 'carteira'];
+    case 'cashback_extra': return [`${num(m.valor)}% de volta do que gastou no mês`, 'moedas'];
+    case 'cupom_percentual': return [`Cupom de ${num(m.valor)}% de desconto`, 'cupom'];
+    case 'cupom_fixo': return [`Cupom de ${brl(m.valor)} de desconto`, 'cupom'];
+    case 'frete_gratis': return ['Frete grátis na próxima compra', 'caminhao'];
+    case 'brinde': return [`Brinde: ${m.produto?.nome || 'presente surpresa'}`, 'presente'];
+    default: return ['Recompensa', 'presente'];
+  }
+}
+
+function diasRestantes(fimMes) {
+  const fim = new Date(fimMes + 'T00:00:00-03:00');
+  return Math.max(0, Math.ceil((fim - Date.now()) / 86400000));
+}
+
+async function carregar() {
+  const { data, error } = await supabase.rpc('clube_resumo');
+  if (error) { raiz.innerHTML = `<p class="cl-vazio">Não foi possível carregar o Clube. Tente de novo.</p>`; return; }
+  desenhar(data);
+}
+
+function desenhar(r) {
+  const missoes = r.missoes || [];
+  const maior = missoes.length ? Number(missoes[missoes.length - 1].meta) : 0;
+  const gasto = Number(r.gasto || 0);
+  const proxima = missoes.find((m) => !m.conquistada && gasto < Number(m.meta));
+  const nomeMes = MESES[Number(String(r.mes).slice(5, 7)) - 1];
+  const dias = diasRestantes(r.fim_mes);
+  const pct = (v) => (maior ? Math.min(100, (v / maior) * 100) : 0);
+
+  let topo;
+  if (!r.membro) {
+    topo = `<section class="cl-topo">
+      <h1 class="cl-titulo">Clube ZipShop</h1>
+      <p class="cl-sub">Fidelidade grátis: compre durante o mês, complete as missões e ganhe saldo, cupons, frete grátis e brindes. As missões recomeçam todo mês.</p>
+      ${r.logado
+        ? '<button type="button" class="btn btn-primary" id="cl-participar">Participar (é grátis)</button>'
+        : '<a class="btn btn-primary" href="login.html?redirect=clube.html">Entrar para participar</a>'}
+    </section>`;
+  } else {
+    topo = `<section class="cl-topo">
+      <h1 class="cl-titulo">Clube ZipShop</h1>
+      <p class="cl-sub">Suas compras de ${nomeMes} · ${dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`} para as missões recomeçarem.</p>
+      <div class="cl-gasto"><strong>${brl(gasto)}</strong><span>gastos em ${nomeMes}</span></div>
+      ${missoes.length ? `<div class="cl-barra" role="progressbar" aria-label="Progresso no mês" aria-valuemin="0" aria-valuemax="${maior}" aria-valuenow="${gasto}">
+        <div class="cl-barra-cheia" style="width:${pct(gasto)}%"></div>
+        ${missoes.map((m) => `<span class="cl-marco${m.conquistada || gasto >= Number(m.meta) ? ' ok' : ''}" style="left:${pct(Number(m.meta))}%" title="${brl(m.meta)}"></span>`).join('')}
+      </div>` : ''}
+      <p class="cl-falta">${proxima
+        ? `Faltam <strong>${brl(Number(proxima.meta) - gasto)}</strong> para: ${esc(premio(proxima)[0])}`
+        : missoes.length ? '<strong>Parabéns!</strong> Você completou todas as missões deste mês.' : ''}</p>
+    </section>`;
+  }
+
+  const lista = missoes.length ? missoes.map((m) => {
+    const ok = m.conquistada || (r.membro && gasto >= Number(m.meta));
+    const [txt, ico] = premio(m);
+    const status = m.conquistada ? 'Ganhou!' : ok ? 'Completa' : r.membro ? `Faltam ${brl(Number(m.meta) - gasto)}` : '';
+    return `<div class="cl-missao${ok ? ' ok' : ''}">
+      <span class="cl-ico" aria-hidden="true">${ic(ok ? 'check' : ico, 20)}</span>
+      <div class="cl-missao-txt">
+        <p class="cl-missao-meta">${esc(m.titulo || 'Missão')} · gaste ${brl(m.meta)} no mês</p>
+        <p class="cl-missao-premio">${esc(txt)}</p>
+      </div>
+      <span class="cl-missao-status">${status}</span>
+    </div>`;
+  }).join('') : '<p class="cl-vazio">As missões deste mês ainda vão ser divulgadas. Volte logo!</p>';
+
+  const hist = (r.historico || []).length ? `<h2 class="cl-secao">Recompensas que você já ganhou</h2>
+    ${r.historico.map((h) => `<div class="cl-hist"><p>${esc(h.titulo)}${h.detalhe ? ' · ' + esc(h.detalhe) : ''}</p>
+      <span>${MESES[Number(String(h.mes).slice(5, 7)) - 1]}/${String(h.mes).slice(0, 4)}</span></div>`).join('')}` : '';
+
+  raiz.innerHTML = `${topo}
+    <h2 class="cl-secao">Missões de ${nomeMes}</h2>
+    ${lista}
+    <p class="cl-sub" style="margin-top:4px">Quem chega numa missão maior ganha também as recompensas das anteriores.</p>
+    ${hist}
+    <h2 class="cl-secao">Como funciona</h2>
+    <ul class="cl-regras">
+      <li>Conta o valor dos produtos (sem o frete), já com o desconto do cupom.</li>
+      <li>Só contam pedidos entregues. Cancelados e devolvidos não contam.</li>
+      <li>O pedido conta no mês em que foi entregue.</li>
+      <li>Todo dia 1º as missões recomeçam do zero.</li>
+    </ul>
+    ${r.membro ? '<button type="button" class="cl-sair" id="cl-sair">Sair do Clube</button>' : ''}`;
+
+  document.getElementById('cl-participar')?.addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    const { error } = await supabase.rpc('clube_participar');
+    if (error) { e.target.disabled = false; alert(error.message); return; }
+    carregar();
+  });
+  document.getElementById('cl-sair')?.addEventListener('click', async () => {
+    if (!confirm('Sair do Clube? Seu progresso deste mês deixa de contar.')) return;
+    await supabase.rpc('clube_sair');
+    carregar();
+  });
+}
+
+carregar();
+</script>
+</body>
+</html>

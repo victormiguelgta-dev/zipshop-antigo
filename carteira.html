@@ -24,6 +24,12 @@
   .cart-origem-topo { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); font-weight: 600; }
   .cart-origem-topo span { color: var(--primary); display: inline-flex; }
   .cart-origem-valor { font-size: 17px; font-weight: 900; margin-top: 4px; }
+  .cart-clube { display: flex; align-items: center; gap: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 22px; color: inherit; text-decoration: none; }
+  .cart-clube > span:first-child { flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; background: rgba(170,239,0,.14); color: var(--primary);
+    display: inline-flex; align-items: center; justify-content: center; }
+  .cart-clube strong { display: block; font-size: 14px; }
+  .cart-clube small { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
   .cart-secao { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 10px; }
   .cart-secao h2 { font-size: 15px; font-weight: 900; margin: 0; }
   .cart-secao a { font-size: 13px; color: var(--primary); font-weight: 700; text-decoration: none; }
@@ -71,6 +77,12 @@
     <div class="cart-origem"><p class="cart-origem-topo"><span><i data-ico="estrela" data-tam="15"></i></span>Avaliações</p><p class="cart-origem-valor" id="or-avaliacao">R$ 0,00</p></div>
     <div class="cart-origem"><p class="cart-origem-topo"><span><i data-ico="sacola" data-tam="15"></i></span>Já usado</p><p class="cart-origem-valor" id="or-usado">R$ 0,00</p></div>
   </section>
+
+  <a class="cart-clube" href="clube.html">
+    <span><i data-ico="presente" data-tam="20"></i></span>
+    <span style="flex:1;min-width:0"><strong>Clube ZipShop</strong><small id="cart-clube-txt">Complete missões no mês e ganhe recompensas</small></span>
+    <span aria-hidden="true">→</span>
+  </a>
 
   <div class="cart-secao"><h2>Meus cupons</h2><a href="cupons.html">Ver todos →</a></div>
   <div id="cart-cupons"><div class="cart-vazio-mini">Carregando cupons...</div></div>
@@ -226,6 +238,20 @@ if (user) {
   carregarExtrato();
   carregarCupons();
   carregarIndicacao();
+  resumoClube();
+}
+
+// Clube: mostra quanto falta para a próxima missão
+async function resumoClube() {
+  const { data: r } = await supabase.rpc('clube_resumo');
+  const el = document.getElementById('cart-clube-txt');
+  if (!r || !el) return;
+  if (!r.membro) { el.textContent = 'Participe grátis e ganhe recompensas todo mês'; return; }
+  const gasto = Number(r.gasto || 0);
+  const proxima = (r.missoes || []).find((m) => !m.conquistada && gasto < Number(m.meta));
+  el.textContent = proxima
+    ? `${brl(gasto)} no mês · faltam ${brl(Number(proxima.meta) - gasto)} para a próxima missão`
+    : `${brl(gasto)} no mês · missões do mês completas!`;
 }
 </script>
 </body>
