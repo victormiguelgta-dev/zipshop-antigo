@@ -20,6 +20,7 @@
   .cart-saldo-valor { font-size: 38px; font-weight: 900; color: var(--primary); margin: 6px 0 4px; }
   .cart-saldo-dica { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; }
   .cart-origens { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+  .cart-origem:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .cart-origem { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
   .cart-origem-topo { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); font-weight: 600; }
   .cart-origem-topo span { color: var(--primary); display: inline-flex; }
@@ -75,6 +76,7 @@
     <div class="cart-origem"><p class="cart-origem-topo"><span><i data-ico="moedas" data-tam="15"></i></span>Cashback</p><p class="cart-origem-valor" id="or-cashback">R$ 0,00</p></div>
     <div class="cart-origem"><p class="cart-origem-topo"><span><i data-ico="pessoas" data-tam="15"></i></span>Indicação</p><p class="cart-origem-valor" id="or-indicacao">R$ 0,00</p></div>
     <div class="cart-origem"><p class="cart-origem-topo"><span><i data-ico="estrela" data-tam="15"></i></span>Avaliações</p><p class="cart-origem-valor" id="or-avaliacao">R$ 0,00</p></div>
+    <div class="cart-origem"><p class="cart-origem-topo"><span><i data-ico="presente" data-tam="15"></i></span>Clube</p><p class="cart-origem-valor" id="or-clube">R$ 0,00</p></div>
     <div class="cart-origem"><p class="cart-origem-topo"><span><i data-ico="sacola" data-tam="15"></i></span>Já usado</p><p class="cart-origem-valor" id="or-usado">R$ 0,00</p></div>
   </section>
 
@@ -126,6 +128,7 @@ const ROTULOS = {
   indicacao: { nome: 'Indicação', ico: 'pessoas' },
   avaliacao: { nome: 'Avaliação', ico: 'estrela' },
   reembolso: { nome: 'Reembolso', ico: 'troca' },
+  clube: { nome: 'Clube ZipShop', ico: 'presente' },
   resgate: { nome: 'Usado em uma compra', ico: 'sacola' }
 };
 
@@ -154,6 +157,7 @@ async function carregarExtrato() {
   document.getElementById('or-cashback').textContent = brl(soma((e) => e.tipo === 'cashback' && e.valor > 0));
   document.getElementById('or-indicacao').textContent = brl(soma((e) => e.tipo === 'indicacao' && e.valor > 0));
   document.getElementById('or-avaliacao').textContent = brl(soma((e) => e.tipo === 'avaliacao' && e.valor > 0));
+  document.getElementById('or-clube').textContent = brl(soma((e) => e.tipo === 'clube' && e.valor > 0));
   document.getElementById('or-usado').textContent = brl(Math.abs(soma((e) => e.valor < 0)));
 
   filtrarExtrato('todos');
