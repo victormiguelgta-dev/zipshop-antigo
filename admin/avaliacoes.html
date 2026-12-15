@@ -135,7 +135,7 @@ function formatDate(d) { return new Date(d).toLocaleDateString('pt-BR', { day:'2
 // Mesma regra do banco (creditar_bonus_avaliacao): só pra mostrar ao admin
 const MIN_CARACTERES = 100;
 function bonusPrevisto(a) {
-  const completo = (a.texto || '').trim().length >= MIN_CARACTERES && (a.fotos || []).length >= 1 && (a.videos || []).length >= 1;
+  const completo = (a.texto || '').trim().length >= MIN_CARACTERES && (a.fotos || []).length >= 1;
   return completo ? 'R$ 1,00' : 'R$ 0,50';
 }
 
@@ -193,6 +193,7 @@ function render() {
         ${a.texto ? `<p style="font-size:14px;line-height:1.6;margin-bottom:8px;white-space:pre-wrap">${esc(a.texto)}</p>` : '<p style="font-size:13px;color:var(--text-muted);margin-bottom:8px">(sem texto)</p>'}
         ${fotos || videos ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${fotos}${videos}</div>` : ''}
         <p style="font-size:12px;color:var(--text-muted)">${(a.texto || '').trim().length} caracteres · ${(a.fotos || []).length} foto(s) · ${(a.videos || []).length} vídeo(s) · bônus ao aprovar: <strong style="color:var(--primary)">${bonusPrevisto(a)}</strong></p>
+        ${(a.fotos || []).length || (a.videos || []).length ? `<p style="font-size:12px;margin-top:4px;color:${a.autoriza_imagem ? 'var(--primary)' : 'var(--text-muted)'}">${a.autoriza_imagem ? '✔ Autorizou o uso da imagem: o vídeo aprovado entra no feed do app' : 'Não autorizou o uso da imagem: fica só na página do produto'}</p>` : ''}
         ${a.status === 'reprovada' && a.motivo_reprovacao ? `<p style="font-size:12px;color:#ef4444;margin-top:6px">Motivo: ${esc(a.motivo_reprovacao)}</p>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
           ${a.status !== 'aprovada' ? `<button onclick="moderar('${a.id}', 'aprovada')" class="btn btn-primary btn-sm">✅ Aprovar</button>` : ''}

@@ -480,6 +480,7 @@ window.alternarDescricao = function() {
 const AV_MIN_CARACTERES = 100;
 const AV_MAX_FOTOS = 5;
 const AV_MAX_VIDEO_MB = 50;
+const AV_MAX_VIDEO_SEG = 30; // contrato: vídeo da avaliação até 30 segundos
 let _avFotos = [];      // File[] novos
 let _avVideo = null;    // File novo
 let _avExistente = null; // avaliação do próprio cliente (pra editar)
@@ -512,10 +513,15 @@ function formAvaliacaoHTML(p, existente) {
         <label class="av-midia-btn">${icone('camera', 22)}<span>Fotos (até ${AV_MAX_FOTOS})</span>${icone('chevron', 16)}
           <input type="file" id="av-fotos" accept="image/*" multiple hidden onchange="adicionarFotosAvaliacao(this)">
         </label>
-        <!-- Vídeo: o botão fica, mas o envio está desligado por enquanto (o banco também recusa) -->
-        <button type="button" class="av-midia-btn av-midia-off" onclick="showToast('Envio de vídeo em breve! Por enquanto, mande fotos.', 'info')">${icone('video', 22)}<span>Vídeo <small>em breve</small></span>${icone('chevron', 16)}</button>
+        <label class="av-midia-btn">${icone('video', 22)}<span>Vídeo (até ${AV_MAX_VIDEO_SEG} s)</span>${icone('chevron', 16)}
+          <input type="file" id="av-video" accept="video/mp4,video/quicktime,video/webm" hidden onchange="adicionarVideoAvaliacao(this)">
+        </label>
       </div>
       <div id="av-previews" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
+      <label class="av-autoriza" style="display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--text-muted);margin-bottom:12px;cursor:pointer">
+        <input type="checkbox" id="av-autoriza" ${existente?.autoriza_imagem ? 'checked' : ''} style="margin-top:2px;width:18px;height:18px;accent-color:var(--primary);flex-shrink:0">
+        <span>Autorizo a ZipShop a mostrar minhas fotos e meu vídeo no feed de vídeos e nas redes da loja.</span>
+      </label>
       <div id="av-bonus" class="av-bonus"></div>
       <button class="btn btn-primary btn-full av-enviar" id="btn-enviar-avaliacao" onclick="enviarAvaliacao('${p.id}')">${icone('enviar', 18)} ${existente ? 'Reenviar avaliação' : 'Enviar avaliação'}</button>
     </div>`;
@@ -673,12 +679,27 @@ window.removerFotoAvaliacao = function(i) {
   _avFotos.splice(i, 1);
   renderPreviewsAvaliacao(); atualizarBonusAvaliacao();
 };
-window.adicionarVideoAvaliacao = function(input) {
+// Duração do vídeo (lida no aparelho, antes de enviar)
+function duracaoVideo(f) {
+  return new Promise((resolve) => {
+    const v = document.createElement('video');
+    const url = URL.createObjectURL(f);
+    const fim = (d) => { URL.revokeObjectURL(url); resolve(d); };
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => fim(v.duration);
+    v.onerror = () => fim(0);
+    setTimeout(() => fim(0), 8000);
+    v.src = url;
+  });
+}
+window.adicionarVideoAvaliacao = async function(input) {
   const f = input.files[0];
   input.value = '';
   if (!f) return;
   if (!f.type.startsWith('video/')) { showToast('Escolha um arquivo de vídeo', 'error'); return; }
   if (f.size > AV_MAX_VIDEO_MB * 1024 * 1024) { showToast(`Vídeo muito grande (máx. ${AV_MAX_VIDEO_MB} MB). Grave um vídeo mais curto.`, 'error'); return; }
+  const seg = await duracaoVideo(f);
+  if (seg > AV_MAX_VIDEO_SEG + 1) { showToast(`O vídeo tem ${Math.round(seg)} segundos. O máximo é ${AV_MAX_VIDEO_SEG}.`, 'error'); return; }
   _avVideo = f;
   renderPreviewsAvaliacao(); atualizarBonusAvaliacao();
 };
@@ -722,7 +743,8 @@ window.enviarAvaliacao = async function(produtoId) {
       videos = [await enviarArquivoAvaliacao(user.id, _avVideo, 'mp4')];
     }
 
-    const dados = { nota: _notaSelecionada, texto, fotos, videos };
+    const autoriza_imagem = !!document.getElementById('av-autoriza')?.checked;
+    const dados = { nota: _notaSelecionada, texto, fotos, videos, autoriza_imagem };
     const { error } = _avExistente
       ? await supabase.from('avaliacoes').update(dados).eq('id', _avExistente.id)
       : await supabase.from('avaliacoes').insert({ ...dados, produto_id: produtoId, usuario_id: user.id, pedido_id: _avPedidoId });
