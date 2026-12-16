@@ -365,7 +365,7 @@ function detalhesPedidoHTML(p) {
 
 window.filtrarPedidos = function(aba) {
   window._abaPedidos = aba;
-  document.querySelectorAll('.ped-aba').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba));
+  document.querySelectorAll('.ped-aba').forEach(b => { b.classList.toggle('ativa', b.dataset.aba === aba); b.setAttribute('aria-pressed', b.dataset.aba === aba); });
   let visiveis = 0;
   document.querySelectorAll('#ped-lista .ped-card').forEach(c => {
     const mostra = aba === 'todos' || c.dataset.grupo === aba;
@@ -497,7 +497,7 @@ async function loadOrders() {
   };
   const abaAtual = window._abaPedidos || 'todos';
   content.innerHTML = `
-    <div class="ped-abas" role="tablist">
+    <div class="ped-abas" role="group" aria-label="Filtrar pedidos">
       <button class="ped-aba${abaAtual === 'todos' ? ' ativa' : ''}" data-aba="todos" onclick="filtrarPedidos('todos')">${icone('package')} Todos</button>
       <button class="ped-aba${abaAtual === 'andamento' ? ' ativa' : ''}" data-aba="andamento" onclick="filtrarPedidos('andamento')">${icone('clock')} Em andamento</button>
       <button class="ped-aba${abaAtual === 'entregues' ? ' ativa' : ''}" data-aba="entregues" onclick="filtrarPedidos('entregues')">${icone('check')} Entregues</button>

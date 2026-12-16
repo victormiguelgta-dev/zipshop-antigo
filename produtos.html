@@ -27,7 +27,7 @@
     <div class="lp-cats" id="cat-pills" aria-label="Categorias"></div>
 
     <div class="lp-barra">
-      <div class="lp-ordem" role="tablist" aria-label="Ordenar">
+      <div class="lp-ordem" role="group" aria-label="Ordenar por">
         <button type="button" data-ordem="relevance" class="ativo" onclick="ordenar('relevance')">Relevância</button>
         <button type="button" data-ordem="vendidos" onclick="ordenar('vendidos')">Mais vendidos</button>
         <button type="button" data-ordem="price" id="ordem-preco" onclick="ordenar('price')">Preço <span id="seta-preco">⇅</span></button>
@@ -162,7 +162,7 @@ window.escolherCategoria = function(nome) {
 window.ordenar = function(ordem) {
   if (ordem === 'price') estado.precoAsc = estado.ordem === 'price' ? !estado.precoAsc : true;
   estado.ordem = ordem;
-  document.querySelectorAll('.lp-ordem button').forEach(b => b.classList.toggle('ativo', b.dataset.ordem === ordem));
+  document.querySelectorAll('.lp-ordem button').forEach(b => { b.classList.toggle('ativo', b.dataset.ordem === ordem); b.setAttribute('aria-pressed', b.dataset.ordem === ordem); });
   document.getElementById('seta-preco').textContent = ordem === 'price' ? (estado.precoAsc ? '↑' : '↓') : '⇅';
   applyFilters();
 };

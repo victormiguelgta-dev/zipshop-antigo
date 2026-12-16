@@ -819,7 +819,7 @@ footer {
 .account-nav-seta { position: absolute; right: 10px; top: 14px; width: 16px; height: 16px; color: var(--text-muted); }
 .account-nav-item:hover { border-color: var(--primary); }
 .account-nav-item.active { border-color: var(--primary); background: linear-gradient(135deg, rgba(170,239,0,0.12), rgba(170,239,0,0.02)); box-shadow: 0 0 0 1px rgba(170,239,0,0.25), 0 0 18px rgba(170,239,0,0.12); }
-.conta-sair { align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 13px; color: #e53e3e; text-decoration: none; opacity: 0.85; }
+.conta-sair { align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 13px; color: #fc8181; text-decoration: none; }
 .conta-sair .icone { width: 16px; height: 16px; }
 .conta-sair:hover { opacity: 1; text-decoration: underline; }
 .conta-secao-titulo { font-size: 22px; font-weight: 900; margin-bottom: 14px; }
@@ -1987,3 +1987,9 @@ a.faixa-item:hover { color: var(--primary); }
 .pos-compra { padding-bottom: 48px; margin-top: -40px; }
 .pos-compra-titulo { display: flex; align-items: center; gap: 14px; font-size: 18px; font-weight: 800; margin: 0 0 16px; }
 .pos-compra-titulo::before, .pos-compra-titulo::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Atalho "Pular para o conteúdo": escondido, aparece ao navegar pelo teclado */
+.pular-conteudo { position: absolute; left: 8px; top: -60px; z-index: 10000; background: var(--primary); color: #000;
+  font-weight: 800; padding: 10px 14px; border-radius: 8px; text-decoration: none; }
+.pular-conteudo:focus { top: 8px; }
+main:focus { outline: none; }

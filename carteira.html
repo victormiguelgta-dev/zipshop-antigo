@@ -99,7 +99,7 @@
   </section>
 
   <div class="cart-secao"><h2>Extrato</h2></div>
-  <div class="cart-filtros" role="tablist">
+  <div class="cart-filtros" role="group" aria-label="Filtrar extrato">
     <button type="button" class="cart-filtro ativo" data-filtro="todos" onclick="filtrarExtrato('todos')">Tudo</button>
     <button type="button" class="cart-filtro" data-filtro="entradas" onclick="filtrarExtrato('entradas')">Entradas</button>
     <button type="button" class="cart-filtro" data-filtro="saidas" onclick="filtrarExtrato('saidas')">Saídas</button>
@@ -164,7 +164,7 @@ async function carregarExtrato() {
 }
 
 window.filtrarExtrato = function (filtro) {
-  document.querySelectorAll('.cart-filtro').forEach((b) => b.classList.toggle('ativo', b.dataset.filtro === filtro));
+  document.querySelectorAll('.cart-filtro').forEach((b) => { b.classList.toggle('ativo', b.dataset.filtro === filtro); b.setAttribute('aria-pressed', b.dataset.filtro === filtro); });
   const itens = EXTRATO.filter((e) => filtro === 'todos' || (filtro === 'entradas' ? e.valor >= 0 : e.valor < 0));
   const lista = document.getElementById('extrato-lista');
   if (!itens.length) {

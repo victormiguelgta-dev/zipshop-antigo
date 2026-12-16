@@ -377,7 +377,7 @@ window.abrirImagemCheia = function(url) {
   overlay.onclick = fecharImagemCheia;
   overlay.innerHTML = `
     <button onclick="fecharImagemCheia()" style="position:absolute;top:16px;right:16px;background:rgba(255,255,255,.1);border:none;color:#fff;width:38px;height:38px;border-radius:50%;font-size:20px;cursor:pointer;z-index:1;display:inline-flex;align-items:center;justify-content:center">${icone('x', 18)}</button>
-    <img src="${url}" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:8px" onclick="event.stopPropagation()">`;
+    <img src="${url}" alt="Foto ampliada do produto" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:8px" onclick="event.stopPropagation()">`;
   document.body.appendChild(overlay);
   document.body.style.overflow = 'hidden';
 };
@@ -661,7 +661,7 @@ function renderPreviewsAvaliacao() {
   box.innerHTML = [...antigas, ...novas, ...antigoVideo, ...novoVideo].map(m => `
     <div style="position:relative">
       ${m.tipo === 'foto'
-        ? `<img src="${esc(m.url)}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">`
+        ? `<img src="${esc(m.url)}" alt="Foto escolhida para a avaliação" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">`
         : `<video src="${esc(m.url)}" muted playsinline preload="metadata" style="width:96px;height:64px;object-fit:cover;border-radius:8px;background:#000;border:1px solid var(--border)"></video>`}
       ${m.i !== undefined ? `<button type="button" onclick="removerFotoAvaliacao(${m.i})" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#ef4444;color:#fff;font-size:12px;cursor:pointer;line-height:1">×</button>` : ''}
       ${m.novo ? `<button type="button" onclick="removerVideoAvaliacao()" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#ef4444;color:#fff;font-size:12px;cursor:pointer;line-height:1">×</button>` : ''}
@@ -770,7 +770,7 @@ function miniCard(r) {
       <div style="aspect-ratio:1;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative">
         ${percentualDesconto(r) ? `<span class="selo-desconto">-${percentualDesconto(r)}%</span>` : ''}
         ${r.image_url
-          ? `<img src="${r.image_thumb_url || r.image_url}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block">`
+          ? `<img src="${r.image_thumb_url || r.image_url}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block">`
           : `<span style="font-size:52px">${r.emoji ? esc(r.emoji) : icone('caixa', 44)}</span>`}
       </div>
       <div style="padding:8px">
