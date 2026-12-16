@@ -479,7 +479,7 @@ window.alternarDescricao = function() {
 // Bônus sai na aprovação: R$ 1,00 com 100+ caracteres, 1 foto; senão R$ 0,50.
 const AV_MIN_CARACTERES = 100;
 const AV_MAX_FOTOS = 5;
-const AV_MAX_VIDEO_MB = 50;
+const AV_MAX_VIDEO_MB = 15; // igual ao limite do armazenamento (bucket avaliacoes)
 const AV_MAX_VIDEO_SEG = 10; // vídeo da avaliação: até 10 segundos (decisão do dono; o contrato dizia 30)
 let _avFotos = [];      // File[] novos
 let _avVideo = null;    // File novo

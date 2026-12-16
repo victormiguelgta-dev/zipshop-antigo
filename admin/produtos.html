@@ -122,7 +122,7 @@
         <button type="button" class="btn btn-outline btn-sm" onclick="removerVideo()" id="btn-video-remover" style="display:none">Remover vídeo</button>
       </div>
       <input type="file" id="video-input" accept="video/mp4,video/quicktime,video/webm" style="display:none" onchange="escolherVideo(this)">
-      <p style="font-size:12px;color:var(--text-muted);margin-top:4px">MP4 ou MOV, até 10 segundos e 50MB. Aparece primeiro na galeria do produto e no feed de vídeos do app.</p>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:4px">MP4 ou MOV, até 10 segundos e 15MB. Aparece primeiro na galeria do produto e no feed de vídeos do app.</p>
     </div>
 
     <div class="form-group">
@@ -303,7 +303,7 @@ function renderGaleriaGrid() {
 
 // Vídeo do produto: vai pra pasta "produtos-videos" do Storage
 // (_interno/sql-avaliacao-por-compra-e-video.sql)
-const LIMITE_VIDEO = 50 * 1024 * 1024;
+const LIMITE_VIDEO = 15 * 1024 * 1024; // igual ao limite do armazenamento (bucket produtos-videos)
 const LIMITE_VIDEO_SEG = 10; // decisão do dono: vídeos curtos, até 10 segundos
 let videoFile = null;     // vídeo novo escolhido agora
 let videoAtual = null;    // link do vídeo que o produto já tem
@@ -335,7 +335,7 @@ function duracaoVideo(f) {
 window.escolherVideo = async function(input) {
   const f = input.files[0];
   if (!f) return;
-  if (f.size > LIMITE_VIDEO) { alert('O vídeo passa de 50MB. Use um vídeo mais curto ou comprimido.'); input.value = ''; return; }
+  if (f.size > LIMITE_VIDEO) { alert('O vídeo passa de 15MB. Use um vídeo mais curto ou comprimido.'); input.value = ''; return; }
   const seg = await duracaoVideo(f);
   if (seg > LIMITE_VIDEO_SEG + 0.5) { alert(`O vídeo tem ${Math.round(seg)} segundos. O máximo é ${LIMITE_VIDEO_SEG}. Corte o vídeo e tente de novo.`); input.value = ''; return; }
   videoFile = f; videoRemovido = false;
