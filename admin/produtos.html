@@ -122,7 +122,7 @@
         <button type="button" class="btn btn-outline btn-sm" onclick="removerVideo()" id="btn-video-remover" style="display:none">Remover vídeo</button>
       </div>
       <input type="file" id="video-input" accept="video/mp4,video/quicktime,video/webm" style="display:none" onchange="escolherVideo(this)">
-      <p style="font-size:12px;color:var(--text-muted);margin-top:4px">MP4 ou MOV, até 50MB (um vídeo curto, de uns 30 segundos). Aparece primeiro na galeria do produto.</p>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:4px">MP4 ou MOV, até 5 segundos e 50MB. Aparece primeiro na galeria do produto e no feed de vídeos do app.</p>
     </div>
 
     <div class="form-group">
@@ -304,6 +304,7 @@ function renderGaleriaGrid() {
 // Vídeo do produto: vai pra pasta "produtos-videos" do Storage
 // (_interno/sql-avaliacao-por-compra-e-video.sql)
 const LIMITE_VIDEO = 50 * 1024 * 1024;
+const LIMITE_VIDEO_SEG = 5; // decisão do dono: vídeos curtos, até 5 segundos
 let videoFile = null;     // vídeo novo escolhido agora
 let videoAtual = null;    // link do vídeo que o produto já tem
 let videoRemovido = false;
@@ -318,10 +319,25 @@ function prepararVideo(url) {
   document.getElementById('video-input').value = '';
   mostrarVideo(videoAtual);
 }
-window.escolherVideo = function(input) {
+// Duração do vídeo, lida no computador/celular antes de enviar
+function duracaoVideo(f) {
+  return new Promise((resolve) => {
+    const v = document.createElement('video');
+    const url = URL.createObjectURL(f);
+    const fim = (d) => { URL.revokeObjectURL(url); resolve(d); };
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => fim(v.duration);
+    v.onerror = () => fim(0);
+    setTimeout(() => fim(0), 8000);
+    v.src = url;
+  });
+}
+window.escolherVideo = async function(input) {
   const f = input.files[0];
   if (!f) return;
   if (f.size > LIMITE_VIDEO) { alert('O vídeo passa de 50MB. Use um vídeo mais curto ou comprimido.'); input.value = ''; return; }
+  const seg = await duracaoVideo(f);
+  if (seg > LIMITE_VIDEO_SEG + 0.5) { alert(`O vídeo tem ${Math.round(seg)} segundos. O máximo é ${LIMITE_VIDEO_SEG}. Corte o vídeo e tente de novo.`); input.value = ''; return; }
   videoFile = f; videoRemovido = false;
   mostrarVideo(URL.createObjectURL(f));
 };
