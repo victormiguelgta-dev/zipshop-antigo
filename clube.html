@@ -18,7 +18,9 @@
   .cl-sub { font-size: 13px; color: var(--text-muted); margin: 0 0 14px; line-height: 1.5; }
   .cl-gasto { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .cl-gasto strong { font-size: 30px; font-weight: 900; color: var(--primary); }
-  .cl-gasto span { font-size: 12px; color: var(--text-muted); }
+  .cl-gasto span { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .cl-pendente { font-size: 12px; color: var(--text-muted); margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed rgba(170,239,0,.3); }
+  .cl-pendente strong { color: var(--text); }
   .cl-barra { position: relative; height: 12px; border-radius: 6px; background: var(--bg-muted); margin: 14px 0 6px; overflow: visible; }
   .cl-barra-cheia { height: 100%; border-radius: 6px; background: var(--primary); transition: width .6s ease; }
   .cl-marco { position: absolute; top: -3px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%;
@@ -91,45 +93,62 @@ async function carregar() {
 
 function desenhar(r) {
   const missoes = r.missoes || [];
-  const maior = missoes.length ? Number(missoes[missoes.length - 1].meta) : 0;
   const gasto = Number(r.gasto || 0);
-  const proxima = missoes.find((m) => !m.conquistada && gasto < Number(m.meta));
+  const pedidos = Number(r.pedidos || 0);
   const nomeMes = MESES[Number(String(r.mes).slice(5, 7)) - 1];
   const dias = diasRestantes(r.fim_mes);
-  const pct = (v) => (maior ? Math.min(100, (v / maior) * 100) : 0);
+  // Missão por valor gasto ou por quantidade de pedidos entregues
+  const porPedidos = (m) => m.criterio === 'pedidos';
+  const prog = (m) => (porPedidos(m) ? pedidos : gasto);
+  const qtdPed = (n) => (n === 1 ? '1 pedido' : `${n} pedidos`);
+  const metaTxt = (m) => (porPedidos(m) ? `faça ${qtdPed(Number(m.meta))}` : `gaste ${brl(m.meta)}`);
+  const faltaTxt = (m) => (porPedidos(m) ? qtdPed(Number(m.meta) - pedidos) : brl(Number(m.meta) - gasto));
+  const faltaVerbo = (m) => (porPedidos(m) && Number(m.meta) - pedidos === 1 ? 'Falta' : 'Faltam');
+  const feita = (m) => m.conquistada || (r.membro && prog(m) >= Number(m.meta));
+
+  // Uma barra para cada tipo de missão que existir no mês
+  function barra(grupo, valor, rotulo) {
+    if (!grupo.length) return '';
+    const maior = Number(grupo[grupo.length - 1].meta);
+    const pct = (v) => (maior ? Math.min(100, (v / maior) * 100) : 0);
+    const proxima = grupo.find((m) => !feita(m));
+    return `<div class="cl-gasto" style="margin-top:12px"><strong>${rotulo}</strong></div>
+      <div class="cl-barra" role="progressbar" aria-label="Progresso no mês" aria-valuemin="0" aria-valuemax="${maior}" aria-valuenow="${valor}">
+        <div class="cl-barra-cheia" style="width:${pct(valor)}%"></div>
+        ${grupo.map((m) => `<span class="cl-marco${feita(m) ? ' ok' : ''}" style="left:${pct(Number(m.meta))}%"></span>`).join('')}
+      </div>
+      <p class="cl-falta">${proxima ? `${faltaVerbo(proxima)} <strong>${faltaTxt(proxima)}</strong> para: ${esc(premio(proxima)[0])}` : '<strong>Parabéns!</strong> Missões completas.'}</p>`;
+  }
 
   let topo;
   if (!r.membro) {
     topo = `<section class="cl-topo">
       <h1 class="cl-titulo">Clube ZipShop</h1>
-      <p class="cl-sub">Fidelidade grátis: compre durante o mês, complete as missões e ganhe saldo, cupons, frete grátis e brindes. As missões recomeçam todo mês.</p>
+      <p class="cl-sub">Compre durante o mês, complete as missões e ganhe saldo, cupons, frete grátis e brindes. As missões recomeçam todo mês.</p>
       ${r.logado
-        ? '<button type="button" class="btn btn-primary" id="cl-participar">Participar (é grátis)</button>'
+        ? '<button type="button" class="btn btn-primary" id="cl-participar">Participar</button>'
         : '<a class="btn btn-primary" href="login.html?redirect=clube.html">Entrar para participar</a>'}
     </section>`;
   } else {
+    const pend = Number(r.pendente_pedidos || 0);
     topo = `<section class="cl-topo">
       <h1 class="cl-titulo">Clube ZipShop</h1>
       <p class="cl-sub">Suas compras de ${nomeMes} · ${dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`} para as missões recomeçarem.</p>
-      <div class="cl-gasto"><strong>${brl(gasto)}</strong><span>gastos em ${nomeMes}</span></div>
-      ${missoes.length ? `<div class="cl-barra" role="progressbar" aria-label="Progresso no mês" aria-valuemin="0" aria-valuemax="${maior}" aria-valuenow="${gasto}">
-        <div class="cl-barra-cheia" style="width:${pct(gasto)}%"></div>
-        ${missoes.map((m) => `<span class="cl-marco${m.conquistada || gasto >= Number(m.meta) ? ' ok' : ''}" style="left:${pct(Number(m.meta))}%" title="${brl(m.meta)}"></span>`).join('')}
-      </div>` : ''}
-      <p class="cl-falta">${proxima
-        ? `Faltam <strong>${brl(Number(proxima.meta) - gasto)}</strong> para: ${esc(premio(proxima)[0])}`
-        : missoes.length ? '<strong>Parabéns!</strong> Você completou todas as missões deste mês.' : ''}</p>
+      ${barra(missoes.filter((m) => !porPedidos(m)), gasto, `${brl(gasto)} <span>gastos em ${nomeMes}</span>`)}
+      ${barra(missoes.filter(porPedidos), pedidos, `${qtdPed(pedidos)} <span>entregues em ${nomeMes}</span>`)}
+      ${!missoes.length ? `<div class="cl-gasto"><strong>${brl(gasto)}</strong><span>gastos em ${nomeMes}</span></div>` : ''}
+      ${pend ? `<p class="cl-pendente">A caminho: <strong>${brl(r.pendente_valor)}</strong> em ${qtdPed(pend)}. Conta para as missões quando for entregue.</p>` : ''}
     </section>`;
   }
 
   const lista = missoes.length ? missoes.map((m) => {
-    const ok = m.conquistada || (r.membro && gasto >= Number(m.meta));
+    const ok = feita(m);
     const [txt, ico] = premio(m);
-    const status = m.conquistada ? 'Ganhou!' : ok ? 'Completa' : r.membro ? `Faltam ${brl(Number(m.meta) - gasto)}` : '';
+    const status = m.conquistada ? 'Ganhou!' : ok ? 'Completa' : r.membro ? `${faltaVerbo(m)} ${faltaTxt(m)}` : '';
     return `<div class="cl-missao${ok ? ' ok' : ''}">
       <span class="cl-ico" aria-hidden="true">${ic(ok ? 'check' : ico, 20)}</span>
       <div class="cl-missao-txt">
-        <p class="cl-missao-meta">${esc(m.titulo || 'Missão')} · gaste ${brl(m.meta)} no mês</p>
+        <p class="cl-missao-meta">${esc(m.titulo || 'Missão')} · ${metaTxt(m)} no mês</p>
         <p class="cl-missao-premio">${esc(txt)}</p>
       </div>
       <span class="cl-missao-status">${status}</span>
@@ -147,7 +166,8 @@ function desenhar(r) {
     ${hist}
     <h2 class="cl-secao">Como funciona</h2>
     <ul class="cl-regras">
-      <li>Conta o valor dos produtos (sem o frete), já com o desconto do cupom.</li>
+      <li>Missão de valor: conta o valor dos produtos (sem o frete), já com o desconto do cupom.</li>
+      <li>Missão de pedidos: conta cada pedido entregue.</li>
       <li>Só contam pedidos entregues. Cancelados e devolvidos não contam.</li>
       <li>O pedido conta no mês em que foi entregue.</li>
       <li>Todo dia 1º as missões recomeçam do zero.</li>

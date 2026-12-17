@@ -112,7 +112,12 @@
       <form class="card-body" id="cl-form" style="display:grid;gap:10px;max-width:640px">
         <h2 id="cl-form-titulo" style="font-size:16px">Nova missão</h2>
         <input type="hidden" id="cl-id">
-        <label class="form-label" for="cl-meta">Gastar no mês (R$)</label>
+        <label class="form-label" for="cl-criterio">Tipo de missão</label>
+        <select class="form-input" id="cl-criterio">
+          <option value="valor">Valor gasto no mês</option>
+          <option value="pedidos">Quantidade de pedidos no mês</option>
+        </select>
+        <label class="form-label" for="cl-meta" id="cl-meta-rot">Gastar no mês (R$)</label>
         <input class="form-input" id="cl-meta" type="number" min="1" step="0.01" required placeholder="Ex.: 100">
         <label class="form-label" for="cl-titulo">Nome da missão (opcional)</label>
         <input class="form-input" id="cl-titulo" maxlength="60" placeholder="Ex.: Bronze">
@@ -173,6 +178,14 @@ const ajustar = () => {
 };
 $('cl-recompensa').addEventListener('change', ajustar);
 ajustar();
+const ajustarCriterio = () => {
+  const ped = $('cl-criterio').value === 'pedidos';
+  $('cl-meta-rot').textContent = ped ? 'Quantidade de pedidos entregues no mês' : 'Gastar no mês (R$)';
+  $('cl-meta').step = ped ? '1' : '0.01';
+  $('cl-meta').placeholder = ped ? 'Ex.: 3' : 'Ex.: 100';
+};
+$('cl-criterio').addEventListener('change', ajustarCriterio);
+const metaTexto = (m) => (m.criterio === 'pedidos' ? `${Number(m.meta)} pedido(s) no mês` : `gastar ${brl(m.meta)}`);
 
 function premio(m) {
   const t = TIPOS[m.recompensa]?.[0] || m.recompensa;
@@ -185,7 +198,7 @@ const dataBr = (d) => d ? d.split('-').reverse().join('/') : '';
 
 async function carregar() {
   const [{ data: ms, error }, { data: painel }] = await Promise.all([
-    supabase.from('clube_missoes').select('*').order('meta'),
+    supabase.from('clube_missoes').select('*').order('criterio', { ascending: false }).order('meta'),
     supabase.rpc('clube_painel')
   ]);
   if (!PRODUTOS.length) {
@@ -200,7 +213,7 @@ async function carregar() {
   if (!MISSOES.length) { lista.innerHTML = '<p style="text-align:center;padding:40px;color:var(--text-muted)">Nenhuma missão ainda. Crie a primeira acima.</p>'; return; }
   lista.innerHTML = MISSOES.map((m) => `<div class="card" style="margin-bottom:10px;${m.ativa ? '' : 'opacity:.6'}"><div class="card-body">
     <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <div><p style="font-weight:800">${esc(m.titulo || 'Missão')} · gastar ${brl(m.meta)}</p>
+      <div><p style="font-weight:800">${esc(m.titulo || 'Missão')} · ${metaTexto(m)}</p>
         <p style="font-size:13px;color:var(--text-muted);margin-top:2px">${premio(m)}${m.inicio || m.fim ? ` · de ${dataBr(m.inicio) || '...'} até ${dataBr(m.fim) || '...'}` : ''}</p>
         <p style="font-size:12px;color:var(--text-muted);margin-top:2px">${painel?.por_missao?.[m.id] || 0} pessoa(s) completaram este mês</p></div>
       <span class="badge ${m.ativa ? 'badge-green' : 'badge-muted'}">${m.ativa ? 'Ativa' : 'Desativada'}</span>
@@ -214,7 +227,7 @@ async function carregar() {
 }
 
 function limpar() {
-  $('cl-form').reset(); $('cl-id').value = ''; ajustar();
+  $('cl-form').reset(); $('cl-id').value = ''; ajustar(); ajustarCriterio();
   $('cl-form-titulo').textContent = 'Nova missão'; $('cl-salvar').textContent = 'Criar missão'; $('cl-cancelar').hidden = true;
 }
 $('cl-cancelar').addEventListener('click', limpar);
@@ -224,7 +237,8 @@ $('cl-form').addEventListener('submit', async (e) => {
   const t = $('cl-recompensa').value;
   const dados = {
     titulo: $('cl-titulo').value.trim() || null,
-    meta: Number($('cl-meta').value),
+    criterio: $('cl-criterio').value,
+    meta: $('cl-criterio').value === 'pedidos' ? Math.round(Number($('cl-meta').value)) : Number($('cl-meta').value),
     recompensa: t,
     valor: TIPOS[t][1] ? Number($('cl-valor').value) || null : null,
     produto_id: t === 'brinde' ? Number($('cl-produto').value) || null : null,
@@ -249,7 +263,8 @@ $('lista').addEventListener('click', async (e) => {
   const m = MISSOES.find((x) => x.id === b.dataset.id);
   if (!m) return;
   if (b.dataset.acao === 'editar') {
-    $('cl-id').value = m.id; $('cl-meta').value = m.meta; $('cl-titulo').value = m.titulo || '';
+    $('cl-id').value = m.id; $('cl-criterio').value = m.criterio || 'valor'; ajustarCriterio();
+    $('cl-meta').value = m.criterio === 'pedidos' ? Number(m.meta) : m.meta; $('cl-titulo').value = m.titulo || '';
     $('cl-recompensa').value = m.recompensa; ajustar();
     $('cl-valor').value = m.valor || ''; $('cl-produto').value = m.produto_id || ''; $('cl-validade').value = m.validade_dias;
     $('cl-inicio').value = m.inicio || ''; $('cl-fim').value = m.fim || '';

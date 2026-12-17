@@ -252,9 +252,15 @@ async function resumoClube() {
   if (!r || !el) return;
   if (!r.membro) { el.textContent = 'Participe grátis e ganhe recompensas todo mês'; return; }
   const gasto = Number(r.gasto || 0);
-  const proxima = (r.missoes || []).find((m) => !m.conquistada && gasto < Number(m.meta));
+  const pedidos = Number(r.pedidos || 0);
+  const prog = (m) => (m.criterio === 'pedidos' ? pedidos : gasto);
+  const proxima = (r.missoes || []).filter((m) => !m.conquistada && prog(m) < Number(m.meta))
+    .sort((a, b) => (Number(a.meta) - prog(a)) / Number(a.meta) - (Number(b.meta) - prog(b)) / Number(b.meta))[0];
+  const falta = proxima && (proxima.criterio === 'pedidos'
+    ? (Number(proxima.meta) - pedidos === 1 ? '1 pedido' : `${Number(proxima.meta) - pedidos} pedidos`)
+    : brl(Number(proxima.meta) - gasto));
   el.textContent = proxima
-    ? `${brl(gasto)} no mês · faltam ${brl(Number(proxima.meta) - gasto)} para a próxima missão`
+    ? `${brl(gasto)} no mês · ${falta === '1 pedido' ? 'falta' : 'faltam'} ${falta} para a próxima missão`
     : `${brl(gasto)} no mês · missões do mês completas!`;
 }
 </script>

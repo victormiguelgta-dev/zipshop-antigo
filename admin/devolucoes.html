@@ -204,6 +204,18 @@ window.responder = async function(id, novoStatus) {
   const { error } = await supabase.from('solicitacoes_devolucao').update({ status: novoStatus }).eq('id', id);
   if (error) { alert('Erro ao atualizar: ' + error.message); return; }
 
+  // Clube ZipShop: o admin escolhe se tira a recompensa que esse pedido ajudou a ganhar
+  // (só tira o que o cliente ainda não usou). Se não tirar, só o progresso do mês diminui.
+  const dev = devolucoes.find(x => x.id === id);
+  if ((novoStatus === 'aprovado' || (novoStatus === 'reembolsado' && dev?.status !== 'aprovado')) && dev?.pedido_id) {
+    const tirar = confirm('Clube ZipShop: se este pedido ajudou o cliente a completar uma missão, quer TIRAR a recompensa (só o que ele ainda não usou)?\n\nOK = tirar a recompensa\nCancelar = deixar a recompensa com o cliente');
+    if (tirar) {
+      const { data: qtd, error: e2 } = await supabase.rpc('clube_revisar_devolucao', { p_pedido: dev.pedido_id });
+      if (e2) alert('Não deu para revisar o Clube: ' + e2.message);
+      else if (qtd) alert(`${qtd} recompensa(s) do Clube retirada(s).`);
+    }
+  }
+
   const d = devolucoes.find(x => x.id === id);
   if (d) {
     supabase.auth.getSession().then(({ data: { session } }) =>
