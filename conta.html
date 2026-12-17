@@ -161,6 +161,16 @@ function mostrarAvatar(url) {
   }
 }
 mostrarAvatar(user.user_metadata?.avatar_url);
+// A foto que vale é a do cadastro (tabela usuarios). Entrar pelo Google
+// troca a foto do login pela foto do Google; aqui a foto do cadastro volta.
+supabase.from('usuarios').select('avatar_url').eq('id', user.id).maybeSingle().then(({ data }) => {
+  const doCadastro = data?.avatar_url;
+  if (doCadastro && doCadastro !== user.user_metadata?.avatar_url) {
+    mostrarAvatar(doCadastro);
+    window.atualizarAvatarNavbar?.(doCadastro);
+    supabase.auth.updateUser({ data: { avatar_url: doCadastro } }).catch(() => {});
+  }
+});
 
 // Salva a URL em dois lugares: no próprio login (user_metadata, que a
 // navbar lê sem precisar de consulta extra) e na tabela usuarios.
@@ -388,7 +398,7 @@ window.alternarDetalhesPedido = function(id, btn) {
 
 // SEÇÃO PEDIDOS
 async function loadOrders() {
-  const content = document.getElementById('account-content');
+  const content = areaDaSecao();
   content.innerHTML = '<div style="padding:40px;text-align:center">Buscando pedidos...</div>';
 
   const { data: pedidos, error } = await supabase
@@ -781,7 +791,7 @@ async function loadProfile() {
   const cpfAtual = perfil?.cpf || '';
   const telefoneAtual = perfil?.telefone || '';
 
-  const content = document.getElementById('account-content');
+  const content = areaDaSecao();
   const nomeAtual = perfil?.nome || nome;
   const ic = (n) => window.icone(n, 20);
   // Modelo do cliente: uma linha por dado, lápis pra editar e um botão
@@ -900,7 +910,7 @@ function formatarTelExibicao(telefone) {
 
 // SEÇÃO ENDEREÇOS
 async function loadAddresses() {
-  const content = document.getElementById('account-content');
+  const content = areaDaSecao();
   content.innerHTML = '<div style="padding:40px;text-align:center">Carregando endereços...</div>';
 
   const { data: enderecos, error } = await supabase
@@ -922,7 +932,7 @@ async function loadAddresses() {
 
   content.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <p style="font-weight:700;font-size:15px">Meus Endereços</p>
+      <p style="font-size:14px;color:var(--text-muted)">${enderecos.length === 1 ? '1 endereço salvo' : enderecos.length + ' endereços salvos'}</p>
       <button class="btn btn-primary btn-sm" onclick="abrirModalEndereco()">+ Adicionar</button>
     </div>
     ${enderecos.map(end => `
@@ -1256,8 +1266,21 @@ window.enviarResetEmail = async function() {
 };
 
 // Navegação
+// Cada troca de seção ganha um número. Uma lista que ainda estava
+// carregando (ex.: os pedidos) não escreve por cima da seção nova.
+window._secaoVez = 0;
+function areaDaSecao() {
+  const vez = window._secaoVez;
+  const el = document.getElementById('account-content');
+  return {
+    get innerHTML() { return el.innerHTML; },
+    set innerHTML(html) { if (vez === window._secaoVez) el.innerHTML = html; }
+  };
+}
+
 window.showSection = function(section, link) {
   event.preventDefault();
+  window._secaoVez++;
   document.querySelectorAll('.account-nav-item').forEach(a => a.classList.remove('active'));
   link.classList.add('active');
   const titles = { orders: 'Meus Pedidos', profile: 'Dados Pessoais', addresses: 'Endereços', security: 'Segurança' };
