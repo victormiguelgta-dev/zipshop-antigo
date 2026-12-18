@@ -55,7 +55,7 @@ async function urlFoto(caminho) {
 }
 
 // Diminui a foto antes de enviar (celular tira fotos enormes)
-function reduzirFoto(arquivo) {
+export function reduzirFoto(arquivo) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const leitor = new FileReader();
