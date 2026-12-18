@@ -188,6 +188,7 @@ function nomeEntrega(p) {
   return p.tipo_entrega || '—';
 }
 
+let brindes = {};
 async function carregar() {
   const { data, error } = await supabase.from('pedidos').select('*').order('created_at', { ascending: false });
   if (error) { document.getElementById('ap-lista').innerHTML = `<p class="ap-vazio">Erro ao carregar: ${esc(error.message)}</p>`; return; }
@@ -196,6 +197,12 @@ async function carregar() {
   if (ids.length) {
     const { data: prods } = await supabase.from('produtos').select('id, image_thumb_url, image_url').in('id', ids);
     (prods || []).forEach(pr => { fotos[pr.id] = pr.image_thumb_url || pr.image_url; });
+  }
+  // Brindes do Clube ZipShop que vão junto nos pedidos
+  brindes = {};
+  if (pedidos.length) {
+    const { data: br } = await supabase.rpc('clube_brindes_dos_pedidos', { p_pedidos: pedidos.slice(0, 500).map(p => p.id) });
+    (br || []).forEach(b => { (brindes[b.pedido_id] = brindes[b.pedido_id] || []).push(b.produto_nome || 'Brinde'); });
   }
   // Abre na aba que tem trabalho: preparar; se vazia, aguardando pagamento
   if (!pedidos.some(p => etapa(p) === 'preparar') && pedidos.some(p => etapa(p) === 'pagamento')) aba = 'pagamento';
@@ -286,6 +293,11 @@ window.abrirDetalhes = function(id, focarCodigo) {
       <div class="ap-item-foto">${fotoItem(i)}</div>
       <div class="ap-item-nome">${esc(i.nome || i.name || 'Produto')}<small>${Number(i.quantidade) || 1} unidade(s)</small></div>
       <strong>${formatPrice((Number(i.preco || i.price) || 0) * (Number(i.quantidade) || 1))}</strong>
+    </div>`).join('') + (brindes[p.id] || []).map(n => `
+    <div class="ap-item">
+      <div class="ap-item-foto">${ic('presente', 20)}</div>
+      <div class="ap-item-nome">${esc(n)}<small>Brinde do Clube ZipShop · separar junto, sem cobrar</small></div>
+      <strong>Grátis</strong>
     </div>`).join('');
   const aviso = aguardandoPagamento(p)
     ? `<div class="ap-aviso">${ic('relogio', 16)} <span><strong>Aguardando pagamento.</strong> Não separe nem entregue ainda. Se o cliente não pagar em ${PRAZO_PAGAMENTO_HORAS}h, o pedido é cancelado sozinho.</span></div>`
